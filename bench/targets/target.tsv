@@ -1,0 +1,16 @@
+# The row names are `Model::slug()`'s — the reader checks them one by one and REFUSES the
+# file if they diverge. The first row used to be called `q` while the slug is `baseline`:
+# the target had therefore NEVER been confronted with a measurement.
+model	C1	C2	C3	C4	C5
+baseline	1	0	0	0	0
+sarsa	1	1	0	0	0
+sarsa-lambda	?	?	?	0	?
+mc	1	0	1	0	0
+mappo	1	0	1	0	0
+ac	1	0	0	0	?
+risen-learning	1	1	1	1	1
+bc	1	1	0	0	?
+# Added along with `Model::External` (`bench/models.rs`). It is entirely `?` and
+# will REMAIN so as long as this repository contains no learner from outside:
+# without an `ExternalFactory`, the seat does not run.
+external	?	?	?	?	?

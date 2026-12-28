@@ -1,0 +1,4 @@
+# What a pull request claims to have measured. The CI recomputes every row, and a disagreement fails it.
+# Columns: model, cell, seed, far. An `external` row belongs in claims-external.tsv.
+# ANNOUNCEMENT — what a PR CLAIMS to have measured, and that the CI RECOMPUTES.
+model	cell	seed	far

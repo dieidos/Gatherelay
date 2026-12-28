@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="304" viewBox="0 0 780 304" role="img" aria-labelledby="title desc">
+  <title id="title">From one training seed to a cell verdict</title>
+  <desc id="desc">Train a fresh learner per seed. Freeze the policy and sum deliveries across 50 greedy episodes. Both totals must be positive. Three or more successful trials out of five pass the cell.</desc>
+  <style>
+    text { font-family: Inter, Arial, sans-serif; font-size: 23px; fill: #F0F2F5; font-weight: 600 }
+    .hint { font-size: 20px; fill: #ABB5C8; font-weight: 400 }
+    .rule { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 21px; fill: #FFD965 }
+    @media (prefers-reduced-motion: no-preference) {
+      .flow { animation: advance 1.8s linear infinite }
+      @keyframes advance { to { stroke-dashoffset: -32 } }
+    }
+  </style>
+  <rect width="780" height="304" rx="16" fill="#0D1117"/>
+  <g fill="#151A24" stroke="#262D3B" stroke-width="2">
+    <rect x="20" y="22" width="300" height="108" rx="12"/>
+    <rect x="410" y="22" width="350" height="108" rx="12"/>
+    <rect x="410" y="174" width="350" height="108" rx="12"/>
+    <rect x="20" y="174" width="300" height="108" rx="12" fill="#1F2825" stroke="#A9D18E"/>
+  </g>
+  <path class="flow" d="M325 76 H394 M585 133 V163 M405 228 H336" fill="none" stroke="#CFAFE7" stroke-width="3" stroke-dasharray="9 7"/>
+  <path fill="#CFAFE7" d="M389 68 l14 8 -14 8Z M577 158 l8 13 8-13Z M341 220 l-14 8 14 8Z"/>
+  <g text-anchor="middle">
+    <text x="170" y="66">1 · Train from scratch</text>
+    <text class="hint" x="170" y="101">Demonstrations + practice</text>
+    <text x="585" y="66">2 · Freeze the policy</text>
+    <text class="hint" x="585" y="101">50 greedy episodes</text>
+    <text x="585" y="216">3 · Check both totals</text>
+    <text class="rule" x="585" y="253">near &gt; 0 &amp;&amp; far_relayed &gt; 0</text>
+    <text x="170" y="216">4 · Pass the cell</text>
+    <text x="170" y="253" style="fill:#A9D18E">At least 3 of 5 seeds</text>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+# External seats claimed by a pull request: cell, seed, far, command. Recomputed with the network cut, with fresh seeds on C3 to C5.
+# One row per announced arm, TAB-separated (at most 3 rows):
+#   cell      C1 … C5
+#   seed      the announced seed
+#   far       the arm's far, as the CI will recompute it
+#   command   your seat, launched from the repository root; it speaks the seat protocol
+#             (`crates/gatherelay-harness/bin/wire_agent.rs` is the reference)
+# cell	seed	far	command

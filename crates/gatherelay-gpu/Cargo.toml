@@ -1,0 +1,19 @@
+[package]
+name = "gatherelay-gpu"
+description = "Behaviour cloning on the GPU — the 89 % of a MAPPO arm, moved to the device. Kept in its own crate so nothing else pays for a graphics stack."
+version.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+documentation = "https://docs.rs/gatherelay-gpu"
+keywords = ["reinforcement-learning", "gpu", "wgpu", "behaviour-cloning", "compute"]
+categories = ["science", "hardware-support"]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+
+cubecl = { version = "0.10", features = ["wgpu"] }

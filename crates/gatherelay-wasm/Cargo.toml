@@ -1,0 +1,25 @@
+[package]
+name = "gatherelay-wasm"
+description = "The Gatherelay world one tick at a time, for the browser and for Workers: a wasm-bindgen envelope of `gatherelay::play`, and nothing else. Carries no rule of its own."
+version.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["reinforcement-learning", "multi-agent", "wasm", "environment", "gridworld"]
+categories = ["science", "simulation", "wasm"]
+exclude = ["pkg/", "pkg-*/"]
+
+[lib]
+path = "lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gatherelay = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+wasm-bindgen = "=0.2.127"
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

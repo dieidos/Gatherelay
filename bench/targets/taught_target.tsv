@@ -1,0 +1,32 @@
+# TAUGHT_TARGET — the TEACHING thesis: "a sealed trajectory teaches better than any
+# trajectory of the same volume". PRE-REGISTERED. Each row's date is read through
+# `git log --follow -p -- targets/taught_target.tsv`, never here.
+# The grep returns EIGHT occurrences in `crates/**/*.rs`, and `bench/targets.rs` holds a
+# `#[test] the_shipped_taught_target_is_readable` calling
+# `TargetMatrix::load("taught_target.tsv")` — written precisely so this file would not
+# repeat `target.tsv`'s history: unreadable and silently refused for days.
+# Row `bc`: `?` EVERYWHERE. The prediction was never derived for a taught BC pupil, and a
+# declared hole is worth more than a figure invented after the fact.
+model	C1	C2	C3	C4	C5
+baseline	1	1	0	0	0
+sarsa	1	1	0	0	0
+sarsa-lambda	?	?	?	?	?
+mc	1	1	1	1	1
+mappo	1	0	1	0	1
+ac	1	1	0	0	?
+risen-learning	1	1	1	1	1
+bc	?	?	?	?	?
+# Added along with `Model::External` (`bench/models.rs`). It is entirely `?` and
+# will REMAIN so as long as this repository contains no learner from outside:
+# without an `ExternalFactory`, the seat does not run.
+# It said: "it is entirely `?` and will REMAIN so as long as this repository contains no
+# learner from outside". That is TOO WEAK, and on THIS target it is false: the `?` may be
+# PERMANENT, even with a factory supplied.
+# The reason is structural, and it has been written in the code from before this file
+# (`bench/taught.rs`, `student()`'s `LearnerKind::External` arm):
+#   "It is NOT wrapped: `Taught<C>` exists to impose a COMMON learning on the tabular
+#    species — that is what makes their four rows comparable with one another. Passing it
+#    through here would take away what it came to bring."
+#   bench/taught.rs   `taught_campaign` → `TargetMatrix::load("taught_target.tsv")`
+#                                       → `confront(…, &wins, &measured, …)`
+external	?	?	?	?	?

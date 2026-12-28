@@ -1,0 +1,1416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ctext x='64' y='64' text-anchor='middle' dominant-baseline='central' font-size='100'%3E%F0%9F%8D%92%3C/text%3E%3C/svg%3E">
+<title>Gatherelay — Replay</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{margin:0;background:#0D1117;font-family:Inter,system-ui,sans-serif;color:#F0F2F5}
+  body{box-sizing:border-box;padding:10px}
+  #gr-root{width:100%;margin:0;background:transparent;border:0;border-radius:0;padding:0}
+  .gr-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .gr-tick{width:4px;height:24px;background:#CFAFE7;border-radius:2px}
+  .gr-title{font-weight:700;font-size:17px;letter-spacing:.06em;flex:1}
+  .gr-sub{font-size:11px;color:#8B95A8}
+  .gr-lang{display:flex;gap:4px;flex:none}
+  .gr-lang button{background:transparent;border:1px solid rgba(255,255,255,.12);border-radius:4px;
+    padding:2px 6px;font-size:11px;cursor:pointer;color:#8B95A8;font-family:inherit}
+  .gr-lang button.on{background:#CFAFE7;color:#0D1117;border-color:#CFAFE7}
+  /* Control panel — full-width switch rows, result strip below */
+  #gr-panel{display:flex;flex-direction:column;gap:4px;margin:0 0 6px;padding:6px;
+    background:#111520;border:1px solid rgba(255,255,255,.08);border-radius:8px}
+  #gr-switches{display:flex;flex-direction:column;gap:4px}
+  /* La portée de la galerie : une ligne à elle, en tête du panneau, séparée des
+     axes par un filet — elle est EN AMONT d'eux, pas l'un d'eux. */
+  #gr-scope{display:flex;align-items:center;gap:10px;padding-bottom:5px;
+    border-bottom:1px solid rgba(255,255,255,.08)}
+  #gr-scope .gr-dim{flex:none}
+  #gr-aide-type{opacity:.75;font-weight:500}
+  /* ⚙️ Replié : les axes disparaissent, la roue et le bouton d'aide restent. La
+     bande de résultat n'est plus dans le panneau, donc rien ne peut la masquer. */
+  #gr-panel.folded #gr-switches{display:none}
+  #gr-panel.folded #gr-scope{border-bottom:0;padding-bottom:0}
+  .gr-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+  .gr-dim{font-size:11px;font-weight:600;color:#CFAFE7;letter-spacing:.08em}
+  .gr-sw{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+  .gr-opt{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;
+    background:#161B26;color:#F0F2F5;border:1px solid rgba(255,255,255,.14);border-radius:6px;
+    padding:5px 8px;font-family:inherit;cursor:pointer;flex:1 1 0;min-width:90px;
+    line-height:1.15;transition:border-color .12s,background .12s,transform .06s}
+  .gr-opt .gr-name{font-size:14px;font-weight:600;white-space:nowrap}
+  .gr-opt .gr-sep{opacity:.3;font-size:13px;font-weight:400}
+  .gr-opt small{opacity:.6;font-size:12px;font-weight:400;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gr-opt.gr-model small{white-space:normal;text-align:center;line-height:1.25;overflow:visible;text-overflow:clip}
+  .gr-opt:hover{border-color:#CFAFE7;background:#1B2130}
+  .gr-opt.on{background:#CFAFE7;color:#0D1117;border-color:#CFAFE7;box-shadow:0 0 0 1px #CFAFE7}
+  .gr-opt.on small{opacity:.75}
+  .gr-opt:active{transform:translateY(1px)}
+  .gr-opt:disabled{opacity:.28;cursor:not-allowed}
+  /* Result strip — outcome of the selected replay, inline BELOW the switches */
+  #gr-result{display:flex;flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:4px 6px;background:#0D1117;border:1px solid rgba(255,255,255,.12);border-radius:6px}
+  #gr-verdict{font-size:14px;font-weight:700;letter-spacing:.06em;flex:none;min-width:80px;text-align:left}
+  #gr-verdict.won{color:#A9D18E}
+  #gr-verdict.lost{color:#E84545}
+  .gr-rs{display:flex;gap:5px;align-items:baseline;font-size:11px;color:#8B95A8}
+  .gr-rs b{color:#F0F2F5;font-weight:600}
+  #gr-canvas{width:100%;display:block;background:transparent}
+  #gr-stage{display:block}
+  #gr-canvas-wrap{width:100%}
+  #gr-bottom{display:flex;align-items:center;gap:10px;margin-top:4px}
+  #gr-bottom .gr-stats{flex:none}
+  #gr-bottom .gr-bar{flex:1;margin-top:0}
+  #gr-bottom .gr-ctrls{flex:none}
+  .gr-hud{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap}
+  .gr-stats{display:flex;gap:18px}
+  .gr-stat{display:flex;flex-direction:column;line-height:1.1;min-width:36px;text-align:center}
+  .gr-lab{font-size:10px;color:#8B95A8;letter-spacing:.08em}
+  .gr-val{font-size:16px;font-weight:700}
+  .gr-muted{color:#8B95A8}.gr-lav{color:#CFAFE7}.gr-gold{color:#FFD966}.gr-green{color:#A9D18E}.gr-violet{color:#CFAFE7}
+  .gr-ctrls{display:flex;align-items:center;gap:10px}
+  .gr-btn{background:#111520;color:#F0F2F5;border:1px solid rgba(255,255,255,.12);border-radius:6px;
+    width:34px;height:30px;font-size:13px;cursor:pointer}
+  .gr-btn:hover{border-color:#CFAFE7}
+  #gr-play{flex:none;width:44px;height:34px;background:#6B4A88;border-color:#6B4A88;color:#FFFFFF}
+  #gr-play:hover{background:#8C6AA8;border-color:#CFAFE7}
+  .gr-toggle{width:auto;padding:0 10px;font-size:12px;opacity:0.6}
+  /* 💜 Actif = le MÊME lavande plein que les boutons d'axe choisis (`.gr-opt.on`).
+     Il portait un fond sombre à peine teinté : le seul contrôle de la page dont
+     l'état allumé ne se lisait pas comme les autres. */
+  .gr-toggle.on{opacity:1;background:#CFAFE7;color:#0D1117;border-color:#CFAFE7;
+    box-shadow:0 0 0 1px #CFAFE7}
+  .gr-toggle:hover{opacity:1}
+  /* 🩶 Nothing taught in THIS gallery — the control stays, and says so. Greyed,
+     struck through, not clickable, and no hover lift: the reader must be able to
+     tell "there is none here" from "there is no such thing". */
+  .gr-toggle:disabled{opacity:0.28;cursor:not-allowed;text-decoration:line-through}
+  .gr-toggle:disabled:hover{opacity:0.28}
+  #gr-speed{accent-color:#CFAFE7;width:90px}
+  #gr-speedv{min-width:32px;text-align:right}
+  .gr-bar{position:relative;height:10px;background:rgba(255,255,255,.08);border-radius:5px;
+    margin-top:6px;overflow:hidden;cursor:pointer}
+  /* 🎞️ **LE TEMPO DU TUTORAT** — une marque par trame, doree la ou on lui a repondu.
+     L'animation montre OU et QUAND un instant ; le ruban montre COMBIEN et SURTOUT
+     COMMENT c'est reparti : groupe au debut puis plus rien (le maitre s'efface), ou
+     continu d'un bout a l'autre (elle ne cesse jamais d'etre perdue). *L'oeil ne
+     totalise pas une pluie ; il lit une bande d'un coup.*
+     Aucun seuil : c'est la donnee, une trame par pixel. */
+  #gr-tempo{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;
+    opacity:.85;display:none;z-index:1}
+  /* La progression remplit toute la barre en lavande ; le ruban reste par-dessus. */
+  #gr-prog{position:absolute;left:0;top:0;bottom:0;width:0;background:#CFAFE7}
+  .gr-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:#8B95A8}
+  .gr-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="gr-root">
+  <div class="gr-head">
+    <span class="gr-tick"></span>
+    <div class="gr-title" id="gr-title"></div>
+    <div class="gr-lang">
+      <button id="gr-lang-fr" class="on"><svg width="14" height="10" viewBox="0 0 28 20" style="vertical-align:middle;margin-right:3px"><rect width="9.33" height="20" fill="#0055A4"/><rect x="9.33" width="9.33" height="20" fill="#fff"/><rect x="18.66" width="9.33" height="20" fill="#EF4135"/></svg>FR</button>
+      <button id="gr-lang-en"><svg width="14" height="10" viewBox="0 0 60 30" style="vertical-align:middle;margin-right:3px"><clipPath id="en-clip"><path d="M0,0 v30 h60 v-30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" clip-path="url(#en-clip)"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" clip-path="url(#en-clip)"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10" clip-path="url(#en-clip)"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6" clip-path="url(#en-clip)"/></svg>EN</button>
+    </div>
+  </div>
+  <!-- 🗂️ **PLIÉ AU DÉPART** — le panneau des axes est trop imposant à l'arrivée ;
+       la roue l'ouvre à la main, et un appel `select()` (cartouche de la
+       matrice) le déplie puisqu'on lui demande justement ces axes. -->
+  <div id="gr-panel" class="folded">
+    <!-- 🎚️ LA PORTÉE DE LA GALERIE, au-dessus des axes et non parmi les commandes
+         de lecture. Ce bouton n'est pas un réglage de lecture : il décide de ce que
+         les axes PROPOSENT. Il vivait entre « pause » et le curseur de vitesse, où
+         il se lisait comme un bouton de transport — et où on ne le voyait pas. -->
+    <div id="gr-scope">
+      <!-- ⚙️ Replie le panneau des axes. La bande de résultat et ce bouton-ci
+           restent : on gagne l'écran sans perdre ce qu'on lit en permanence. -->
+      <button id="gr-gear" class="gr-btn on" data-i18n-title="gear_desc">&#9881;</button>
+      <!-- 🫥 **LE BASCULEUR « ÊTRE AIDÉES » EST RETIRÉ DE LA VUE** — demande du
+           site : le filtre des bras enseignés reste en place (`showTaught` ne
+           s'allume que par ce bouton, donc ils restent filtrés) ; le contrôle
+           ne s'affiche simplement plus. `hidden` survit au dé-masquage en JS. -->
+      <button id="gr-risen-learning-aidant" class="gr-btn gr-toggle" data-i18n-title="risen_learning_aidant_desc" hidden>
+        <span data-i18n="risen_learning_aidant">Être aidées</span> ❤️‍🔥
+      </button>
+      <!-- 🏷️ Le TYPE d'aide, a cote du bouton et jamais comme un axe : une rangee
+           de plus posait une question a laquelle une seule reponse existait. -->
+      <span id="gr-aide-type" class="gr-dim"></span>
+    </div>
+    <div id="gr-switches"></div>
+  </div>
+  <div id="gr-result">
+      <span id="gr-scope-lab" class="gr-dim"></span>
+    <div id="gr-verdict" class="lost">—</div>
+      <div class="gr-rs"><span data-i18n="near">Arbre proche</span><b id="gr-r-near">0</b></div>
+      <div class="gr-rs"><span data-i18n="far">Arbre lointain</span><b id="gr-r-far">0</b></div>
+      <div class="gr-rs"><span data-i18n="relayed">Relayé</span><b id="gr-r-relayed">0</b></div>
+      <div class="gr-rs" id="gr-rs-relays"><span data-i18n="relays">Relais</span><b id="gr-r-relays">0</b></div>
+    <div class="gr-rs" id="gr-rs-steps"><span data-i18n="steps">Pas</span><b id="gr-r-steps">0</b></div>
+  </div>
+  <div id="gr-stage">
+    <div id="gr-canvas-wrap">
+      <canvas id="gr-canvas"></canvas>
+    </div>
+  </div>
+  <div id="gr-bottom">
+    <button id="gr-play" class="gr-btn">&#10074;&#10074;</button>
+    <div class="gr-stats">
+      <!-- 🏷️ La bande du BAS decrit le film qu'on regarde ; celle du HAUT decrit
+           l'arme a l'epreuve. Elles emploient les memes mots — sans ces deux
+           intitules, « lointain 7700 » en haut et « ARBRE LOINTAIN 0 » en bas se
+           lisent comme une contradiction alors que ce sont deux choses. -->
+      <div class="gr-stat"><span class="gr-lab" data-i18n="this_film">CE FILM</span><span class="gr-val gr-muted" style="font-size:11px">&nbsp;</span></div>
+      <!-- 🌱 Which draw this film comes from. Hidden on the films that predate
+           the field, so an absent seed never reads as seed 0. -->
+      <div class="gr-stat"><span class="gr-lab" data-i18n="steps">PAS</span><span id="gr-step" class="gr-val gr-muted">0</span></div>
+      <div class="gr-stat"><span class="gr-lab" data-i18n="relays">RELAIS</span><span id="gr-relays" class="gr-val gr-lav">0</span></div>
+      <div class="gr-stat"><span class="gr-lab" data-i18n="near">ARBRE PROCHE</span><span id="gr-near" class="gr-val gr-green">0</span></div>
+      <div class="gr-stat"><span class="gr-lab" data-i18n="far">ARBRE LOINTAIN</span><span id="gr-far" class="gr-val gr-gold">0</span></div>
+    </div>
+    <div class="gr-bar" id="gr-bar"><canvas id="gr-tempo"></canvas><div id="gr-prog"></div></div>
+    <div class="gr-ctrls">
+      <button id="gr-restart" class="gr-btn">&#8635;</button>
+      <input id="gr-speed" type="range" min="1" max="4" step="1" value="2">
+      <span id="gr-speedv" class="gr-muted">2&times;</span>
+    </div>
+  </div>
+  <div class="gr-legend">
+    <span><i style="background:#8C6AA8"></i><span data-i18n="leg_camp">campement</span></span>
+    <span><i style="background:#A9D18E"></i><span data-i18n="leg_near">arbre proche</span></span>
+    <span><i style="background:#FFD966"></i><span data-i18n="leg_far">arbre lointain</span></span>
+    <span><i style="background:#8FAADC;border-radius:50%"></i><span data-i18n="leg_agent">cueilleuses</span></span>
+    <span><i style="background:transparent;border:2px solid #F0F2F5;border-radius:50%;box-sizing:border-box"></i><span data-i18n="leg_basket">panier déposé</span></span>
+  </div>
+</div>
+<script>
+(function(){
+  // One or more labelled replays, each in the record_frame schema
+  // ([header, frame1, ...]). Labels are " · "-joined axis values
+  // (e.g. "full · strict · mc") — the control panel is built from them.
+  const BUNDLE = __BUNDLE__;
+  // ❤️‍🔥 The "taught" toggle — filters taught replays.
+  //
+  // 📌 IF YOU ARE WORKING ON THIS TOGGLE AND YOUR LABELS CHANGED UNDER YOU — 2026-08-14.
+  //
+  // Five display strings in this file used to name the teaching model. They were renamed to
+  // say TAUGHT instead, and nothing else in the toggle was touched: the ids, the i18n keys,
+  // the filter and the behaviour are unchanged.
+  //
+  // ⚠️ The label says TAUGHT, not the name of the model that teaches. This asset lives in an
+  // AGNOSTIC crate, and the CI guard on the engine's name now sweeps `*.html` too — an
+  // observation surface that names one competitor suggests it was drawn for that competitor,
+  // which is the first objection a reviewer raises against this bench.
+  //
+  // 🔑 The lowercase `risen-learning` keys below STAY, and the guard is case-sensitive for exactly that
+  // reason: `risen-learning` is the published `slug()` of a model the bench compares — data, printed in
+  // `bench/targets/*.tsv` for anyone to read. What is refused is the engine NAMED in code.
+  //
+  // ⟹ To re-measure rather than trust this comment:
+  //   grep -nE '\bRiRe\b' crates/gatherelay-harness/assets/replay_player.html   → must be 0
+  // Taught replays carry the assist's slug as their LAST axis value: `lesson`,
+  // or `call-…` / `shown-…` / `witness` (`Assist::slug()`, bench side). A marker
+  // matches a whole segment or its head before the hyphen — never a substring,
+  // so a model or scenario that happened to contain "call" is not swept in.
+  // ⚖️ `diff-…`: the Difference, the two signs of one comparison at zero
+  // sum (`diff-aimer`/`diff-risen-learning` on request, `diff-lesson` poured).
+  const TAUGHT_MARKERS = ['call', 'lesson', 'shown', 'witness', 'diff', 'amalgam'];
+  const manniere = e => e.label.split(' · ')[3] || null;
+  function isTaught(e) {
+    return e.label.split(' · ').some(v =>
+      TAUGHT_MARKERS.some(m => v === m || v.startsWith(m + '-')));
+  }
+  const estTemoin = e => manniere(e) === 'witness';
+  // 🏷️ The RUST side marked the one the gallery shows: `helped − witness` on the
+  // relay, computed where the three figures exist. The player reads a boolean — *a
+  // rule written twice drifts twice.*
+  const estRetenu = e => e.data[0] && e.data[0].retenu === true;
+  // 🔢 **`aide: [won, of]` — L'AIDE AVEC SON DÉNOMINATEUR.**
+  //
+  // 🔴 `retenu` était un booléen sans provenance : un `true` gagné sur UNE graine
+  // et un `true` gagné sur cinq se lisaient pareil. C'est pourquoi la règle
+  // stricte a dû éteindre toute la galerie — faute de pouvoir dire *faible*, elle
+  // ne pouvait que dire *non*.
+  //
+  // Deux questions, deux clefs : `aide` dit **qu'une aide existe ici**, `retenu`
+  // dit **laquelle on montre**. Une seule les confondait, et c'est ce qui rendait
+  // le bouton tout-ou-rien.
+  const aideDe = e => {
+    const a = e.data[0] && e.data[0].aide;
+    return (Array.isArray(a) && a.length === 2 && a[0] > 0) ? {won: a[0], of: a[1]} : null;
+  };
+
+  // 🕊️ **ONE BUTTON ONLY, AND THE WITNESS OPPOSITE.**
+  //
+  // Off: the same gatherer WITHOUT the channel — her witness when she has one (same
+  // pupil, same budget, same key regime, to one term), her native arm otherwise
+  // (MAPPO, the elder, which have no witness). On: the retained manner.
+  //
+  // 🔴 The native arm is NOT a witness: it does not go through the wrapper's key
+  // regime, and where it already wins alone the aid can show nothing. That is what
+  // made the demonstration impossible — an audit of the 24 arms, not one flip with
+  // de l'or. Le moteur valide l'autre comparaison, 5/5 graines.
+  let showTaught = false;
+  const bundleEteint = () => {
+    const temoins = BUNDLE.filter(estTemoin);
+    const avecTemoin = new Set(temoins.map(e => e.label.split(' · ').slice(0,3).join(' · ')));
+    return temoins.concat(
+      BUNDLE.filter(e => !isTaught(e) && !avecTemoin.has(e.label))
+    );
+  };
+  const bundleAllume = () => BUNDLE.filter(e => estRetenu(e) || (!isTaught(e) && !BUNDLE.some(
+    x => estRetenu(x) && x.label.split(' · ').slice(0,3).join(' · ') === e.label)));
+  let activeBundle = bundleEteint();
+  // Hide the toggle if there are no taught replays.
+  const hasTaught = BUNDLE.some(e => isTaught(e));
+  // Narrative skin over the canonical scientific axes (display-only: file
+  // names, configs and science stay canonical; unknown values fall back to
+  // their raw name).
+  // ── i18n ──
+  let LANG='en';
+  const I18N={
+    fr:{
+      title:"La coopération est nécessaire : deux agents, aucun canal, un panier à relayer",
+      far:"Arbre lointain",near:"Arbre proche",relays:"Relais",seed:"Graine",steps:"Pas",relayed:"dont relayé",
+      far_s:"ARBRE LOINTAIN",near_s:"ARBRE PROCHE",relays_s:"RELAIS",steps_s:"PAS",
+      won:"GAGNÉ ✓",lost:"PERDU ✗",
+      leg_camp:"campement",leg_agent:"cueilleuses",leg_near:"arbre proche",
+      leg_far:"arbre lointain",leg_basket:"panier déposé",
+      leg_inherited:"décision héritée",inherited:"HÉRITÉ",
+      aid_over:"aide {won}/{of} graines",answered:"RÉPONDU",
+      risen_learning_aidant:"Être aidées",risen_learning_aidant_desc:"afficher aussi les cueilleuses enseignées",
+      risen_learning_aidant_none:"aucune cueilleuse enseignée dans cette galerie — le moteur ne les a pas encore écrites",
+      risen_learning_aidant_none_model:"cette cueilleuse n'est enseignée par personne ici",
+      gear_desc:"replier ou déplier les réglages",
+      at_exam:"À L'ÉPREUVE",this_run:"CE REJEU",this_film:"CE FILM",
+      dim_names:["🍒 LES CUEILLEUSES","🛤️ LA DISTANCE","⛰️ LES CONDITIONS"],
+      lore:{
+        baseline:["Q-learning", "La mise à jour utilise la meilleure valeur estimée."],
+        sarsa:["SARSA", "La mise à jour utilise la prochaine action choisie."],
+        mappo:["Clonage neuronal + PPO bref", "Un cycle PPO sur C1 et C2, six sur C3 à C5 dans D1."],
+        'risen-learning':['Risen Learning',"Moteur privé évalué séparément de D1."],
+        'recorded-demonstration':['Une partie enregistrée','Le tuteur, rejoué.'],
+        external:['Votre apprenant','Entraîné, puis filmé à son examen.'],
+        yours:['Votre politique','Jouée par gatherelay.make.'],
+        'llm-dry':['La première action permise','Chacun joue sa première action légale.'],
+        long:['La longue chaîne','Encore plus loin, il faut enchaîner les relais.'],
+        composition:['Brouillard, plus loin','Le camp disparaît et le terrain change.'],
+        small:["Une matinée de marche", "À six pas du camp, les fruits de l’arbre lointain exigent un relais."],
+        medium:['Une journée de marche','medium · 9 pas'],
+        full:["La grande expédition", "Le relais couvre douze pas jusqu’au camp."],
+        classic:["Sentiers balisés", "La carte est fixe et la direction du camp reste visible."],
+        strict:['Forêt profonde','strict'],
+        generalization:["Brume épaisse", "La carte change. La direction du camp disparaît hors du champ de vision. Les deux arbres restent visibles."],
+        // 🔴 This entry was `["Mémoire d'éléphant", 'Monte-Carlo']`: the algorithm's
+        // name had slipped into the DESCRIPTION slot, so MC was the gallery's only
+        // gatherer without a description — and the only one whose formal name showed
+        // in small type where the others have it in parentheses. The shape is
+        // `[name (algorithm), what is held against it]`.
+        mc:["Monte-Carlo", "Apprentissage à partir des retours de fin de partie."],
+        qlambda:['La marche jalonnée','Q(λ)'],
+        demo:['La démonstration','démo ×3'],
+        rl:['Par essai-erreur','RL'],
+        bc:['Imitation','BC'],
+        brume:['Forêt brumeuse','InVisionOnly'],
+        s11:['Graine 11','s11'],s42:['Graine 42','s42'],s97:['Graine 97','s97'],
+        s123:['Graine 123','s123'],s777:['Graine 777','s777'],
+        strong:['Fortifié','SOTA'],
+        reactive:['Tuteur réactif','généralisation'],
+        nobrume:['Sentiers balisés','classic'],
+        standard:['Journées simples','standard'],
+        saisons:['Le cycle des saisons','mémoire trans-épisodique'],
+        releve:['Le passage de flambeau','transmission'],
+        // 📜 THE EXAM — the axis that appears only on taught arms. The keys are
+        // the assist slugs the bench writes (`Assist::slug`).
+        temoin:['Seule','Personne ne lui a rien montré.'],
+        witness:['Seule','Personne ne lui a rien montré.'],
+        lesson:['La leçon reçue',"On lui a raconté le chemin avant le départ."],
+        'call-aimer':["L'appel aux gestes gardés","Elle appelle ; les gestes gardés répondent."],
+        'call-risen-learning':["L'appel à l'aînée","Elle appelle ; l'aînée répond, même ailleurs."],
+        'call-script':["L'appel à la consigne",'Elle appelle et une règle écrite répond.'],
+        'shown-aimer':['Les gestes gardés, montrés','On lui rejoue les gestes exacts — ou rien.'],
+        // ⚠️ No aura on this arm, and it is not a failure: the elder acts BEFORE,
+        // once and for all, and the pupil then trains alone. No decision of the
+        // exam rests on a reply — there is nobody to call. The description says so,
+        // failing which a screen without a ring would read as a teaching that did
+        // not take.
+        'call-aimer':["Sur demande","Elle appelle, on répond — pendant qu'elle apprend."],
+        lesson:["Plus directif","Leçon versée sans qu'elle demande — à l'épreuve."],
+        // ⚖️ THE DIFFERENCE — the two signs of one comparison, at zero sum:
+        // "this rather than that", never an imposed gesture nor a poured row.
+        // On request (the −): she calls, we compare with what she wanted; silence
+        // if she thought the same; then she decides alone. Poured (the +): the same
+        // comparison, set in advance on her keys, at each tranche's opening.
+        'diff-aimer':["Sur demande","Elle appelle : on compare, à somme nulle — puis elle décide seule."],
+        amalgam:["À la table","Quatre couleurs assises ensemble : celle qui a récolté enseigne l'autre, et l'aînée ne fait que tenir le cadre. La goutte prend la couleur de qui a donné."],
+        'amalgam-witness':["À la table, sans rien","La même graine et le même processus, mais rien n'est routé : c'est le témoin de la table, celui contre qui l'aide se compte."],
+        'diff-risen-learning':["Sur demande, à l'aînée","Elle appelle l'aînée : on compare — puis elle décide seule."],
+        'diff-lesson':["Plus directif","La même différence, versée d'avance — jamais une ligne."],
+        'diff-script':["Sur demande, à la consigne","Elle appelle une règle écrite : on compare."],
+        epreuve:["L'épreuve","Elle joue seule, sans filet, ce qu'elle a appris."],
+        apprentissage:["L'apprentissage","Elle tâtonne encore, et c'est là qu'on lui répond."],
+        'shown-risen-learning':["L'aînée fait devant elle","Elle a regardé faire, puis marché seule."],
+        'shown-script':['La consigne fait devant elle','Elle regarde faire une règle écrite.']
+      }
+    },
+    en:{
+      title:"Cooperation is necessary: two agents, no channel, a basket to relay",
+      far:"Far tree",near:"Near tree",relays:"Relays",seed:"Seed",steps:"Steps",relayed:"of which relayed",
+      far_s:"FAR TREE",near_s:"NEAR TREE",relays_s:"RELAYS",steps_s:"STEPS",
+      won:"WON ✓",lost:"LOST ✗",
+      leg_camp:"camp",leg_agent:"gatherers",leg_near:"near tree",
+      leg_far:"far tree",leg_basket:"dropped basket",
+      leg_inherited:"inherited decision",inherited:"INHERITED",
+      aid_over:"aids on {won}/{of} seeds",answered:"ANSWERED",
+      risen_learning_aidant:"Be helped",risen_learning_aidant_desc:"also show the taught arms",
+      risen_learning_aidant_none:"no taught arm in this gallery — the engine has not written them yet",
+      risen_learning_aidant_none_model:"this gatherer has no taught arm here — nobody shows it",
+      gear_desc:"fold or unfold the settings",
+      at_exam:"AT THE TRIAL",this_run:"THIS RUN",this_film:"THIS FILM",
+      dim_names:["🍒 THE GATHERERS","🛤️ THE DISTANCE","⛰️ THE CONDITIONS"],
+      lore:{
+        baseline:["Q-learning", "Updates use the highest estimated next action value."],
+        sarsa:["SARSA", "Updates use the next action selected."],
+        mappo:["Neural BC + brief PPO", "D1 uses one PPO cycle on C1 and C2, six on C3 to C5."],
+        'risen-learning':['Risen Learning',"Private learner evaluated separately from D1."],
+        'recorded-demonstration':['A recorded game','The tutor, replayed.'],
+        external:['Your learner','Trained, then filmed at its exam.'],
+        yours:['Your policy','Played through gatherelay.make.'],
+        'llm-dry':['The first legal action','Each seat plays its first legal action.'],
+        long:['The long chain','Farther still, the relays must chain.'],
+        composition:['Fog, farther on','Home vanishes from sight and terrain shifts.'],
+        small:["A morning walk", "The far tree is six steps away. Bringing its fruit home takes a relay."],
+        medium:['A day walk','medium · 9 steps'],
+        full:["The great expedition", "The relay covers twelve steps back to camp."],
+        classic:["Marked trails", "The map is fixed and the bearing to camp is always visible."],
+        strict:['Deep forest','strict'],
+        generalization:["Thick fog", "The map changes. Both trees remain visible, but the bearing to camp disappears outside local vision."],
+        mc:["Monte-Carlo", "Learns from returns after each episode."],
+        qlambda:['The milestone walk','Q(λ)'],
+        demo:['The demonstration','demo ×3'],
+        rl:['By trial and error','RL'],
+        bc:['Imitation','BC'],
+        brume:['Misty forest','InVisionOnly'],
+        s11:['Seed 11','s11'],s42:['Seed 42','s42'],s97:['Seed 97','s97'],
+        s123:['Seed 123','s123'],s777:['Seed 777','s777'],
+        strong:['Fortified','SOTA'],
+        reactive:['Reactive tutor','generalization'],
+        nobrume:['Marked trails','classic'],
+        standard:['Simple days','standard'],
+        saisons:['The seasonal cycle','trans-episodic memory'],
+        releve:['The baton pass','transmission'],
+        // 📜 THE TRIAL — the axis that only appears on taught arms. The keys are
+        // the assist slugs the bench writes (`Assist::slug`).
+        temoin:['Alone','Nobody showed her anything.'],
+        witness:['Alone','Nobody showed her anything.'],
+        lesson:['The lesson received','She was told the way before she walked it.'],
+        'call-aimer':['The call to the kept gestures','She calls; the kept gestures answer.'],
+        'call-risen-learning':['The call to the elder','She calls; the elder answers, even elsewhere.'],
+        'call-script':['The call to the rule','She calls and a written rule answers.'],
+        'shown-aimer':['The kept gestures, shown','The exact gestures, replayed — or nothing.'],
+        'call-aimer':['On request','She calls, she is answered — while learning.'],
+        lesson:['More directive','Poured without her asking — at the trial.'],
+        'diff-aimer':['On request','She calls: a comparison, at zero sum — then she decides alone.'],
+        amalgam:['At the table','Four colours seated together: whoever reaped teaches the other, and the elder only holds the frame. The grain takes the colour of whoever gave.'],
+        'amalgam-witness':['At the table, with nothing','The same seed and the same process, but nothing is routed: this is the table\'s witness, the one the aid is counted against.'],
+        'diff-risen-learning':['On request, to the elder','She calls the elder: a comparison — then she decides alone.'],
+        'diff-lesson':['More directive','The same difference, poured ahead — never a row.'],
+        'diff-script':['On request, to the script','She calls a written rule: a comparison.'],
+        epreuve:['The trial','She plays alone, no net, what she has learnt.'],
+        apprentissage:['The apprenticeship','She is still fumbling, and that is when she is answered.'],
+        'shown-risen-learning':['The elder does it first','She watched, then walked on alone.'],
+        'shown-script':['The rule does it first','She watches a written rule.']
+      }
+    }
+  };
+  function tr(k){return (I18N[LANG]&&I18N[LANG][k])||k;}
+  function applyLang(){
+    document.documentElement.lang=LANG;
+    document.getElementById('gr-title').textContent=tr('title');
+    document.querySelectorAll('[data-i18n]').forEach(el=>{
+      const k=el.getAttribute('data-i18n');
+      const v=tr(k);
+      // Preserve uppercase for stat labels
+      if(el.classList.contains('gr-lab')){el.textContent=v.toUpperCase();}
+      else{el.textContent=v;}
+    });
+    // Tooltips travel with the language too. A `title=` written into the markup
+    // stays in whatever language it was typed in, which is how the taught
+    // toggle carried an English hover in the French player.
+    document.querySelectorAll('[data-i18n-title]').forEach(el=>{
+      el.setAttribute('title',tr(el.getAttribute('data-i18n-title')));
+    });
+    // The gold's label ("on lui répond" / "la leçon décide") is set by
+    // `paintTempo`, which alone knows which hand the film carries: we repaint it.
+    if(typeof FR!=='undefined'&&Array.isArray(FR)&&FR.length)paintTempo();
+    document.getElementById('gr-lang-fr').classList.toggle('on',LANG==='fr');
+    document.getElementById('gr-lang-en').classList.toggle('on',LANG==='en');
+    rebuild();
+    if(BUNDLE.length>0){const idx=comboIndex(sel);if(idx>=0)showResult(idx);}
+  }
+  const DIM_NAMES = I18N.fr.dim_names; // placeholder, actual usage via t()
+  const LORE = I18N.fr.lore; // placeholder, actual usage via t()
+  // Canonical ordering within each axis (ascending difficulty / credit depth).
+  // 🎨 The four colours of the four models — Rouge (Buts), Bleu (Résultats),
+  // Vert (Moyens), Jaune (Impacts). One definition only, read by the buttons.
+  // 🎨 **LE CARRÉ DISC — et le gris qui n'en fait pas partie.**
+  //
+  // D rouge : Q saute au `max` · C bleu : SARSA se protège · I jaune : Monte-Carlo
+  // embrasse l'épisode entier · S vert : l'acteur-critique avance d'un petit pas,
+  // guidé par un critique qui le soutient.
+  //
+  // 🔴 **MAPPO est GRIS, et c'est un résultat, pas une esthétique.** Vingt régimes
+  // et quatre canaux n'ont jamais réussi à l'enseigner : il reste au tableau comme
+  // témoin d'une autre espèce, hors des quatre couleurs enseignables. Le vert lui a
+  // été RETIRÉ et donné à l'acteur-critique tabulaire — *et aucun chiffre de MAPPO
+  // n'a changé de nom au passage.*
+  const COLOUR_OF_MODEL={baseline:'#E5533C',sarsa:'#3C7BE5',ac:'#3CB371',mc:'#E5C43C',mappo:'#8A8F98'};
+  // �🎨 **THE RAIN TAKES THE COLOUR OF WHOEVER GAVE.** In the amalgam the mark
+  // comes from ANOTHER seated colour, not from the elder — so the grain carries
+  // its author. Gold stays the default: it is what falls when the giver is the
+  // elder, or when a tranche had several givers and *what cannot be attributed
+  // is attributed to no one*.
+  const RAIN_GOLD=['#FFD966','#FFE9A8','#FFC233','#FFB347'];
+  const rainPalette=(slug)=>{
+    const base=COLOUR_OF_MODEL[slug];
+    if(!base)return RAIN_GOLD;
+    const n=parseInt(base.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;
+    // Four shades of the one colour, mixed toward white — a single flat tone
+    // reads as a solid bar, not as rain.
+    const mix=(t)=>'#'+[r,g,b].map(v=>Math.round(v+(255-v)*t).toString(16).padStart(2,'0')).join('');
+    return [mix(0),mix(0.34),mix(0.16),mix(0.5)];
+  };
+  const RANK={
+    // models (cooperation bench) — the order of `ALL_MODELS`.
+    // 🔴 `mc` was 3 like `risen-learning`: two values of one axis at the same rank, hence an
+    // order decided by the sort's implementation. The five are distinct.
+    baseline:0,sarsa:1,mc:2,mappo:3,'risen-learning':4,
+    // presets
+    small:0,medium:1,full:2,
+    // scenarios
+    classic:0,strict:1,generalization:2,
+    // 📜 the exam — untaught first, then the channels
+    // 🎓 **THE ORDER CARRIES THE STORY**: what WORKS, on the left.
+    //
+    // 🔴 Il disait l'inverse. `witness` et `lesson` passaient devant `call-aimer`,
+    // by channel order rather than by what they show — so the gallery opened on a
+    // mute manner. *An order chosen for a filing reason still tells a story, and
+    // here it told the opposite one.*
+    // ⚖️ The Difference comes first: it is the manner the model fixes.
+    'diff-aimer':0,'diff-risen-learning':1,'diff-lesson':2,'diff-script':3,
+    // ⚖️ The amalgam — the same Difference, but handed between the SEATED
+    // colours rather than by the elder. Its witness sits beside it: the two are
+    // the same seed and the same process, one with nothing routed.
+    // ⚠️ Distinct ranks, deliberately: two values of one axis at one rank leave
+    // the order to the sort's implementation — the defect noted on `mc`/`risen-learning`
+    // above. The ranks below shift by two for that reason and no other.
+    amalgam:4,'amalgam-witness':5,
+    'call-aimer':6,lesson:7,
+    'call-risen-learning':8,'call-script':9,witness:10,temoin:10,
+    'shown-aimer':11,'shown-risen-learning':12,'shown-script':13,
+    // banc canonique
+    qlambda:2, standard:0,saisons:1,releve:2,
+    // banc brume
+    demo:0,rl:1,bc:2, brume:0,
+    s11:0,s42:1,s97:2,s123:3,s777:4,
+    strong:0,reactive:0,nobrume:0
+  };
+
+  const cv=document.getElementById('gr-canvas'), ctx=cv.getContext('2d');
+  // Fallback for browsers without roundRect (older Safari, some Edge versions).
+  if(!ctx.roundRect){ctx.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();};}
+  const C={bg:'#111520',hair:'rgba(255,255,255,.08)',camp:'#8C6AA8',carrier:'#CFAFE7',
+    blue:'#8FAADC',green:'#A9D18E',gold:'#FFD966',basket:'#F0F2F5',dim:'rgba(139,149,168,.35)'};
+
+  // Active-replay state, (re)set by loadEntry().
+  let H,FR,N,GW,GH,camp,near,far,cell=60,ox=0,oy=0,t=0,playing=true,currentLabel='',fireworks=[],prevBanked={far:0,near:0,relayed:0},rainedAt=-1,dtp=1;
+  const xy=o=>o?[o.x||0,o.y||0]:[0,0];
+
+  function loadEntry(i){
+    if(activeBundle.length===0||i<0||i>=activeBundle.length){return;}
+    try{
+    const d=activeBundle[i].data; H=d[0]||{}; FR=d.slice(1); N=FR.length||1;
+    currentLabel=activeBundle[i].label||'';
+    GW=H.width||1; GH=H.height||1; camp=xy(H.camp); near=xy(H.near_tree); far=xy(H.far_tree);
+    t=0; fireworks=[]; prevBanked={far:0,near:0,relayed:0}; rainedAt=-1;
+    paintTempo(); layout(); showResult(i);
+    }catch(e){console.error('loadEntry error:',e);}
+  }
+  // 🎞️ The tutoring ribbon: a one-pixel column per frame, gilded where at least
+  // one gatherer received a reply. Hidden on a replay that does not carry the field
+  // — *an empty ribbon and an absent ribbon do not read alike*, and a native arm has
+  // rien a dire ici.
+  function paintTempo(){
+    const c=document.getElementById('gr-tempo');
+    // 🕊️ The master's TWO hands: the reply to a call (`answered`) and the
+    // decision taken on a lesson's key (`taught`). Same gold, same ribbon —
+    // it is the label "Sur demande" / "Plus directif" that says which.
+    // ⚖️ And the amalgam's third hand: a mark handed by ANOTHER seated colour.
+    // It rides on neither of the elder's two — asked ON REQUEST, the pupil asked,
+    // so nothing it received is unearned and `taught` never fires. A ribbon that
+    // read only the elder's hands would be blank on the manner that helps.
+    const marks=FR.map(f=>((f&&f.agents)||[]).some(a=>a&&(a.answered===true||a.taught===true||a.given_by!==undefined)));
+    const porte=FR.some(f=>((f&&f.agents)||[]).some(a=>a&&('answered' in a||'taught' in a||'given_by' in a)));
+    if(!porte){c.style.display='none';return;}
+    c.style.display='block';
+    c.width=Math.max(1,marks.length); c.height=1;
+    const g=c.getContext('2d');
+    g.clearRect(0,0,c.width,1);
+    g.fillStyle='#FFD966';
+    marks.forEach((m,k)=>{if(m)g.fillRect(k,0,1,1);});
+  }
+
+  function layout(){
+    const W=cv.clientWidth||720, dpr=window.devicePixelRatio||1;
+    // Compute available height from actual DOM measurements instead of a guess.
+    const above=cv.getBoundingClientRect().top;
+    const belowEls=document.querySelectorAll('#gr-bottom,.gr-legend');
+    let below=0;
+    belowEls.forEach(el=>{below+=el.getBoundingClientRect().height+6;});
+    const availH=(window.innerHeight||800)-above-below-12;
+    // 🔍 **FOLDING THE PANEL ENLARGES THE GRID.** The available height is already
+    // measured on the DOM, so folding frees some — but the 80 px CEILING held it
+    // back anyway: space was gained and the image took none of it. Folded, the
+    // ceiling opens; unfolded, it takes its value back, so that the panel and the
+    // image do not fight over the room.
+    const replie=document.getElementById('gr-panel').classList.contains('folded');
+    // Cell size = min(width-constrained, height-constrained, cap)
+    cell=Math.min(Math.floor((W-24)/GW),Math.floor((availH-16)/GH),replie?160:80);
+    cell=Math.max(cell,16); // minimum readable
+    const Hpx=cell*GH+16;
+    cv.width=W*dpr; cv.height=Hpx*dpr; cv.style.height=Hpx+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ox=(W-cell*GW)/2; oy=8;
+  }
+  const cc=(gx,gy)=>[ox+gx*cell+cell/2, oy+gy*cell+cell/2];
+  function tile(gx,gy,c){const p=cell*0.14;ctx.fillStyle=c;ctx.beginPath();
+    ctx.roundRect(ox+gx*cell+p,oy+gy*cell+p,cell-2*p,cell-2*p,6);ctx.fill();}
+  function dget(o,path,d){try{const v=path.split('.').reduce((x,k)=>x[k],o);return v==null?d:v;}catch(e){return d;}}
+
+  function draw(){
+    if(BUNDLE.length===0||!FR){return;}
+    try{
+    const i=Math.min(Math.floor(t),N-1), p=t-i, j=Math.min(i+1,N-1);
+    const fr=FR[i], nx=FR[j], ds=fr;
+    const scenario=currentLabel.split(' · ').find(v=>['classic','strict','generalization','brume','nobrume'].includes(v))||'classic';
+    const isFog=scenario==='generalization'||scenario==='brume';
+    const isDeep=scenario==='strict';
+    ctx.clearRect(0,0,cv.width,cv.height);
+    // Background color per scenario
+    ctx.fillStyle=isDeep?'#0E1320':isFog?'#161C28':'#1A2238';
+    ctx.beginPath();ctx.roundRect(ox,oy,cell*GW,cell*GH,8);ctx.fill();
+    // Grid lines: bright for classic, dim for deep forest, very dim for fog
+    ctx.strokeStyle=isDeep?'rgba(255,255,255,.04)':isFog?'rgba(255,255,255,.03)':'rgba(255,255,255,.14)';
+    ctx.lineWidth=1;
+    for(let y=0;y<=GH;y++){ctx.beginPath();ctx.moveTo(ox,oy+y*cell);ctx.lineTo(ox+cell*GW,oy+y*cell);ctx.stroke();}
+    for(let x=0;x<=GW;x++){ctx.beginPath();ctx.moveTo(ox+x*cell,oy);ctx.lineTo(ox+x*cell,oy+cell*GH);ctx.stroke();}
+    // Classic: subtle dotted trail markers on grid intersections
+    if(!isDeep&&!isFog){
+      ctx.fillStyle='rgba(207,175,231,.15)';
+      for(let gy=0;gy<=GH;gy++)for(let gx=0;gx<=GW;gx++){
+        ctx.beginPath();ctx.arc(ox+gx*cell,oy+gy*cell,1.5,0,7);ctx.fill();
+      }
+    }
+    // Deep forest: scattered foliage dots on cells
+    if(isDeep){
+      ctx.fillStyle='rgba(60,80,50,.25)';
+      for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
+        const seed=(gx*7+gy*13)%5;
+        if(seed<2){
+          const [px,py]=cc(gx,gy);
+          ctx.beginPath();ctx.arc(px-cell*0.2+seed*cell*0.15,py-cell*0.15+seed*cell*0.12,cell*0.04,0,7);ctx.fill();
+        }
+      }
+    }
+    // Camp as tent pictogram, trees as colored tree pictograms
+    {const [cx,cy]=cc(camp[0],camp[1]);const r=cell*0.34;
+      // Tent body
+      ctx.fillStyle=C.camp;ctx.beginPath();
+      ctx.moveTo(cx,cy-r);ctx.lineTo(cx-r,cy+r*0.7);ctx.lineTo(cx+r,cy+r*0.7);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1.5;ctx.stroke();
+      // Roof line
+      ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx,cy+r*0.7);ctx.stroke();
+      // Entrance (dark triangle)
+      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();
+      ctx.moveTo(cx,cy-r*0.1);ctx.lineTo(cx-r*0.35,cy+r*0.7);ctx.lineTo(cx+r*0.35,cy+r*0.7);ctx.closePath();ctx.fill();}
+    function drawTree(tx,ty,color,hasFruit,fruitCount){
+      const r=cell*0.32;
+      // Trunk: tapered rectangle with wider base
+      ctx.fillStyle='#6B4423';
+      ctx.beginPath();
+      ctx.moveTo(tx-r*0.12,ty+r*0.7);
+      ctx.lineTo(tx-r*0.08,ty+r*0.15);
+      ctx.lineTo(tx+r*0.08,ty+r*0.15);
+      ctx.lineTo(tx+r*0.12,ty+r*0.7);
+      ctx.closePath();ctx.fill();
+      // Canopy: layered organic shape using bezier curves
+      ctx.fillStyle=color;
+      ctx.beginPath();
+      ctx.moveTo(tx-r*0.85,ty+r*0.1);
+      ctx.bezierCurveTo(tx-r*0.9,ty-r*0.3, tx-r*0.5,ty-r*0.75, tx,ty-r*0.65);
+      ctx.bezierCurveTo(tx+r*0.5,ty-r*0.75, tx+r*0.9,ty-r*0.3, tx+r*0.85,ty+r*0.1);
+      ctx.bezierCurveTo(tx+r*0.6,ty+r*0.2, tx-r*0.6,ty+r*0.2, tx-r*0.85,ty+r*0.1);
+      ctx.closePath();ctx.fill();
+      // Inner highlight for depth
+      ctx.fillStyle='rgba(255,255,255,.12)';
+      ctx.beginPath();
+      ctx.ellipse(tx-r*0.25,ty-r*0.35,r*0.3,r*0.25,-0.3,0,7);ctx.fill();
+      // Outline
+      ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.moveTo(tx-r*0.85,ty+r*0.1);
+      ctx.bezierCurveTo(tx-r*0.9,ty-r*0.3, tx-r*0.5,ty-r*0.75, tx,ty-r*0.65);
+      ctx.bezierCurveTo(tx+r*0.5,ty-r*0.75, tx+r*0.9,ty-r*0.3, tx+r*0.85,ty+r*0.1);
+      ctx.bezierCurveTo(tx+r*0.6,ty+r*0.2, tx-r*0.6,ty+r*0.2, tx-r*0.85,ty+r*0.1);
+      ctx.closePath();ctx.stroke();
+      // Fruit: small red dots on canopy when tree has fruit
+      if(hasFruit&&fruitCount>0){
+        const fp=[[tx-r*0.35,ty-r*0.2],[tx+r*0.3,ty-r*0.35],[tx+r*0.05,ty+r*0.05],[tx-r*0.1,ty-r*0.5]];
+        ctx.fillStyle='#E84545';
+        for(let fi=0;fi<fruitCount&&fi<fp.length;fi++){
+          ctx.beginPath();ctx.arc(fp[fi][0],fp[fi][1],r*0.1,0,7);ctx.fill();}}
+    }
+    {const [nx,ny]=cc(near[0],near[1]);
+      drawTree(nx,ny, dget(fr,'trees.near.has_fruit',true)?C.green:C.dim, dget(fr,'trees.near.has_fruit',true), 1);}
+    {const [fx,fy]=cc(far[0],far[1]);
+      drawTree(fx,fy, dget(fr,'trees.far.has_fruit',true)?C.gold:C.dim, dget(fr,'trees.far.has_fruit',true), 3);}
+    (ds.markers||[]).forEach(m=>{const [x,y]=cc(m.x,m.y);
+      ctx.strokeStyle='rgba(207,175,231,.4)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,cell*0.32,0,7);ctx.stroke();});
+    // Fog: scattered cloud puffs (before agents so they remain visible on top)
+    if(isFog){
+      ctx.save();
+      ctx.beginPath();ctx.roundRect(ox,oy,cell*GW,cell*GH,8);ctx.clip();
+      const clouds=[[0.1,0.15],[0.35,0.08],[0.6,0.18],[0.85,0.12],
+        [0.2,0.4],[0.5,0.35],[0.75,0.45],[0.05,0.6],
+        [0.4,0.62],[0.65,0.7],[0.15,0.85],[0.55,0.82],[0.85,0.88]];
+      clouds.forEach(([fx,fy],ci)=>{
+        const cx=ox+fx*cell*GW, cy=oy+fy*cell*GH;
+        const cr=cell*(0.5+((ci*3)%4)*0.08);
+        const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cr);
+        g.addColorStop(0,'rgba(200,210,220,.18)');
+        g.addColorStop(0.5,'rgba(180,190,200,.08)');
+        g.addColorStop(1,'rgba(180,190,200,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.fill();
+      });
+      ctx.restore();
+    }
+    // Agents: per-id offset inside the cell + a forest-critter emoji per
+    // gatherer, so co-located agents stay individually visible (they often
+    // share a cell during handoffs and at the camp spawn).
+    const OFF=[[-0.16,-0.16],[0.16,0.16],[-0.16,0.16],[0.16,-0.16]];
+    const MODEL_EMOJI={
+      baseline:['🐥','🐧'], sarsa:['🐻','🐼'], mc:['🐘','🦣'],
+      mappo:['🐹','🐰'], 'risen-learning':['🐺','🦊']
+    };
+    const modelSlug=currentLabel.split(' \u00b7 ')[0]||'baseline';
+    const EMOJI=MODEL_EMOJI[modelSlug]||MODEL_EMOJI.baseline;
+    const a0=fr.agents||[], a1=nx.agents||[];
+    for(let k=0;k<a0.length;k++){
+      const g0=a0[k], g1=a1[k]||g0;
+      const gx=g0.x+(g1.x-g0.x)*p, gy=g0.y+(g1.y-g0.y)*p;
+      const o=OFF[k%OFF.length];
+      const [x0,y0]=cc(gx,gy);
+      const x=x0+o[0]*cell, y=y0+o[1]*cell, rr=cell*0.26;
+      const carry=(ds.agents&&ds.agents[k]&&ds.agents[k].basket!=null);
+      ctx.fillStyle=C.blue;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fill();
+      ctx.strokeStyle=C.bg;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.stroke();
+      // 🩶 **THE LAVENDER RING WAS REMOVED — the model author's call, 2026-08-15.**
+      //
+      // It circled the gatherer at every decision resting on unearned knowledge.
+      // What it said was true; what it did on screen was not liked — a permanent
+      // halo around almost every gatherer of a helped arm (463 decisions out of
+      // 602), which weighed the image down without teaching anything the counter
+      // did not already say.
+      //
+      // 🔑 **The provenance is not lost for all that**: the HUD's counter still
+      // carries it ("HÉRITÉ x / y"), and it is the EVENT — the golden rain at the
+      // moment she is answered — that carries the gesture. *A permanent state reads
+      // as a figure; an instant asks for an image.*
+      //
+      // ⛔ And nothing is drawn on `consulted===false`: a guard holds it, for the
+      // reason that had already cost a grey ring on every native arm.
+      ctx.font=Math.round(cell*0.34)+'px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(EMOJI[k%EMOJI.length],x,y+1);
+      if(carry){ctx.font=Math.round(cell*0.20)+'px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('🍒',x+rr*0.8,y-rr*0.8);}
+    }
+    (ds.ground_baskets||[]).forEach(b=>{const [x,y]=cc(b.x,b.y);
+      ctx.fillStyle=b.from_far?C.gold:C.green;ctx.beginPath();ctx.arc(x,y,cell*0.24,0,7);ctx.fill();
+      ctx.strokeStyle='#F0F2F5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,cell*0.24,0,7);ctx.stroke();
+      ctx.font=Math.round(cell*0.14)+'px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#0D1117';
+      // Use the recorded basket value. Older films can omit it.
+      const label=Number.isFinite(b.fruits)?'🍒'+b.fruits:'🍒';
+      ctx.fillText(label,x,y+1,cell*0.43);});
+    // 🌟 **LA PLUIE D'OR — l'instant où on lui répond.**
+    //
+    // 🔴 It can fall ONLY on an apprenticeship replay. The elder speaks only in
+    // `decide`, and the exam runs `greedy`: on an exam film `answered` does not
+    // exist, and nothing rains. *That is not a failure, it is what the mechanism
+    // does.*
+    //
+    // The field IS already the event (true on the single tick of the reply,
+    // computed on the Rust side from a rising edge of the call counter), so there is
+    // nothing to derive here. It only has to be emitted ONCE per frame: the render
+    // loop passes over the same one several times, as `prevBanked` already handles.
+    //
+    // ⬇️ **It FALLS**, against the usage of fireworks that rise: it is the model
+    // author's narrative choice — the deus ex machina, the hand that comes down.
+    // Origin above the gatherer, initial velocity downward, and the existing
+    // engine's gravity does the rest.
+    if(i!==rainedAt){
+      rainedAt=i;
+      const ag=(fr&&fr.agents)||[];
+      for(let k=0;k<ag.length;k++){
+        if(!ag[k]||(ag[k].answered!==true&&ag[k].taught!==true&&ag[k].given_by===undefined))continue;
+        // The same per-seat offset as the gatherers' drawing, otherwise the rain
+        // falls between two of them when they share a cell.
+        const o=OFF[k%OFF.length];
+        const [cx0,cy0]=cc(ag[k].x,ag[k].y);
+        const ax=cx0+o[0]*cell, ay=cy0+o[1]*cell;
+        // 🎨 Who gave, when the film knows — gold when it does not.
+        const pal=rainPalette(ag[k].given_by);
+        // 🔴 **ELLE ÉTAIT TROP DISCRÈTE POUR SE VOIR** — 26 grains étalés sur
+        // 1.6 cells, against 42 to 110 for a camp burst, and born so high that they
+        // died before arriving. We tighten it above her, triple the grains, enlarge
+        // them, and give them enough to reach the ground. *A signal one has to look
+        // for is not a signal.*
+        for(let d=0;d<70;d++){
+          fireworks.push({
+            x:ax+(Math.random()-0.5)*cell*0.9,
+            y:ay-cell*(0.9+Math.random()*0.9),
+            vx:(Math.random()-0.5)*0.35,
+            vy:1.4+Math.random()*1.8,
+            // 💧 Fine. They were the size of the camp's bursts (2.2 to 5.6), which
+            // celebrate a harvest; these mark a brief gesture and must read as a
+            // rain, not as beads.
+            life:26+Math.random()*18,maxLife:44,size:0.9+Math.random()*1.3,
+            color:pal[Math.floor(Math.random()*4)]
+          });
+        }
+      }
+    }
+    // Fireworks: detect banked increase and spawn particles above camp
+    {const cf=dget(fr,'banked.far',0),cn=dget(fr,'banked.near',0),cr=dget(fr,'banked.far_relayed',0);
+     if(cf>prevBanked.far||cn>prevBanked.near||cr>prevBanked.relayed){
+       const [cx,cy]=cc(camp[0],camp[1]);
+       const isRelay=cr>prevBanked.relayed;
+       const isFar=cf>prevBanked.far;
+       const colors=isRelay?['#FFD966','#CFAFE7','#F0F2F5','#FF9B4A','#FF6B6B']:isFar?['#FFD966','#FF9B4A','#F0F2F5','#FFB347']:['#A9D18E','#CFAFE7','#F0F2F5','#8FAADC'];
+       const burstCount=isRelay?5:3;
+       for(let b=0;b<burstCount;b++){
+         const bx=cx+(Math.random()-0.5)*cell*0.6;
+         const by=cy-cell*0.4-Math.random()*cell*0.8;
+         const n=14+Math.floor(Math.random()*8);
+         for(let k=0;k<n;k++){
+           const ang=(Math.PI*2*k)/n+Math.random()*0.3;
+           const sp=1.5+Math.random()*3.5;
+           fireworks.push({x:bx,y:by,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-1.5,
+             life:35+Math.random()*25,maxLife:60,size:2+Math.random()*3,
+             color:colors[Math.floor(Math.random()*colors.length)]});
+         }
+       }
+     }
+     prevBanked.far=cf; prevBanked.near=cn; prevBanked.relayed=cr;
+     // Update + render firework particles
+     for(let i=fireworks.length-1;i>=0;i--){
+       const p=fireworks[i];
+       // ⏱️ **In px per SECOND, no longer px per frame.** The constants were
+       // calibrated on 60 Hz: on a 144 Hz screen the bursts lasted 2.4× less and
+       // fell 2.4× faster, for the same data. `dtp` is the real step normalised to
+       // 60 Hz, bounded so that a tab brought back to the foreground does not
+       // teleport the particles.
+       p.x+=p.vx*dtp; p.y+=p.vy*dtp; p.vy+=0.06*dtp; p.vx*=Math.pow(0.98,dtp);
+       p.life-=dtp;
+       if(p.life<=0){fireworks.splice(i,1);continue;}
+       const a=p.life/p.maxLife;
+       ctx.globalAlpha=a*0.9;
+       ctx.fillStyle=p.color;
+       ctx.beginPath();ctx.arc(p.x,p.y,p.size*(0.5+a*0.5),0,7);ctx.fill();
+       // The halo doubles the apparent size. It makes the burst; it would clog the
+       // rain, whose grains are three times finer.
+       ctx.globalAlpha=a*0.3;
+       ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.size<2?1.3:2)*a,0,7);ctx.fill();
+       ctx.globalAlpha=1;
+     }
+    }
+    document.getElementById('gr-step').textContent=dget(ds,'step',0);
+    document.getElementById('gr-relays').textContent=dget(ds,'relays',0);
+    document.getElementById('gr-far').textContent=dget(ds,'banked.far',0);
+    document.getElementById('gr-near').textContent=dget(ds,'banked.near',0);
+    document.getElementById('gr-prog').style.width=(100*t/Math.max(1,N-1))+'%';
+    }catch(e){console.error('draw error:',e);}
+  }
+
+  let sps=2, last=performance.now();
+  // 🛰️ Live mode: hold the last frame instead of looping, and tell listeners the tick.
+  let FOLLOW=false, LIVE=false, LIVE_OPEN=false; const TICK_LISTENERS=[];
+  function loop(now){const dt=(now-last)/1000;last=now;
+    // The real step, brought back to the 60 Hz unit the particle constants were
+    // calibrated on, and bounded at 3: a tab returned to the foreground yields a
+    // `dt` of one second, which would teleport the whole burst.
+    dtp=Math.min(3,Math.max(0,dt*60));
+    if(activeBundle.length===0){requestAnimationFrame(loop);return;}
+    if(playing){t+=dt*sps; if(t>=N-1){ if(FOLLOW){t=N-1;} else if(LIVE){t=N-1;} else {t=0; prevBanked={far:0,near:0,relayed:0}; rainedAt=-1;} }} draw(); for(const cb of TICK_LISTENERS){try{cb(Math.floor(t),N);}catch(e){}} requestAnimationFrame(loop);}
+
+  // ── Control panel: one switch row per axis parsed from the labels ──────
+  let combos=activeBundle.map(e=>e.label.split(' · ').map(s=>s.trim()));
+  let nd=combos.length>0?Math.max(...combos.map(c=>c.length)):0;
+  // Pad combos to equal length so comboIndex can match across different
+  // label arities (e.g. "risen-learning · brume · s11" vs "mappo · rl · brume · s11").
+  combos.forEach(c=>{while(c.length<nd)c.push(null);});
+  // Default selection: first-ranked value on each axis (matches the first
+  // button in each row). Falls back to combos[0] if no DEFAULT_AXES match.
+  let sel;
+  if(activeBundle.length>0){
+    sel=Array.from({length:nd},(_,d)=>{
+      const vals=[...new Set(combos.map(c=>c[d]).filter(v=>v!=null))]
+        .sort((a,b)=>(RANK[a]??99)-(RANK[b]??99));
+      return vals[0]??null;
+    });
+  }else{sel=[];}
+  const panel=document.getElementById('gr-switches');
+
+  // 🕊️ **HOW MANY DECISIONS CARRY THE MARK, PER REPLAY — computed once.**
+  //
+  // 🔴 Measured on 2026-08-15: the gallery opens on the first model by rank
+  // (`baseline`, that is Q), and **Q is the only gatherer that never calls** —
+  // under optimistic initialisation a blank row is already worth 1.0, so it never
+  // believes itself lost. Result: one lights "Être aidées", picks the call, and
+  // lands exactly on the one mute arm (0 out of 602, where SARSA carries 463).
+  // *The defect was not in the drawing but in the order of arrival.*
+  //
+  // 🔴 **AND IT COUNTED `consulted` ALONE — which sent it the opposite way.**
+  // On an APPRENTICESHIP film `consulted` is zero everywhere: provenance is said
+  // there by `answered`, the event. The jump "go toward what shows something"
+  // therefore fled the gold instead of leading to it. *An aid that counts the wrong
+  // un obstacle poli.* Les deux marques comptent.
+  const MARKED = new Map(BUNDLE.map(e => [
+    e.label,
+    e.data.slice(1).reduce((n, fr) =>
+      n + ((fr && fr.agents) || [])
+        .filter(a => a && (a.consulted === true || a.answered === true || a.taught === true)).length, 0)
+  ]));
+  const marksOf = c => MARKED.get(c.filter(v => v != null).join(' · ')) ?? 0;
+
+  // Per-entry outcome, computed ONCE from each replay's final frame — the
+  // result card updates instantly on selection, before any playback.
+  let RESULTS=activeBundle.map(e=>{
+    const fr=e.data[e.data.length-1]||{};
+    const far=dget(fr,'banked.far',0), nearB=dget(fr,'banked.near',0), relayed=dget(fr,'banked.far_relayed',0);
+    return {far, near:nearB, relayed, relays:dget(fr,'relays',0), steps:dget(fr,'step',0)};
+  });
+  function showResult(i){
+    // 🔑 **THE BAR DESCRIBES THE ARM, NOT THE FILMED EPISODE.** On a native replay
+    // the film IS the exam, so the two coincide. On a tutoring film one watches an
+    // APPRENTICESHIP — and without what follows, the banner would show its own
+    // harvests: "PERDU ✗ · lointain 0" on a gatherer that reaches the ceiling.
+    // *The same banner would change meaning with the button.*
+    //
+    // ⚠️ An owned consequence: on a tutoring film the figures do not describe what
+    // moves on screen. They describe where this path leads.
+    const hdr = activeBundle[i] && activeBundle[i].data && activeBundle[i].data[0];
+    const ex = hdr && hdr.exam;
+    // 🔴 **THIS LINE MIXED TWO SOURCES.** `near/far/relayed` came
+    // of the EXAM, `relays/steps` of the FILM — in a single banner, with nothing to
+    // say so, while the bottom bar used the same words for the episode. One read
+    // "lointain 7700" at the top and "ARBRE LOINTAIN 0" at the bottom, on the same
+    // screen. *Two contradictory figures, both true, and no way
+    // knowing what they are talking about.*
+    //
+    // ⟹ The banner now says ONLY the exam, and it NAMES it. `relays` and `steps`
+    // describe an episode: the exam counts fifty of them, so they have no meaning
+    // here and are hidden rather than filled with a figure borrowed from the film.
+    const r = ex ? {far:ex.far|0, near:ex.near|0, relayed:ex.far_relayed|0} : RESULTS[i];
+    // 🔢 The denominator with the figure: the exam SUMS its episodes, the film shows
+    // ONE. Without that number, 7700 above an image that harvests 154 reads as a
+    // contradiction — when 154 x 50 is 7700.
+    // 🏷️ The kind of aid, beside the button: the `lore` of the displayed replay's
+    // manner, empty when one is watching the gatherer alone.
+    {
+      const et = document.getElementById('gr-aide-type');
+      const m = (activeBundle[i].label.split(' · ')[3]) || null;
+      const l = m && m !== 'witness' ? (I18N[LANG].lore[m] || null) : null;
+      // 🔢 …et LA FORCE DE LA PREUVE, avec le libellé. Un `1/1` doit se lire
+      // « un tirage », jamais « une victoire » : on montre davantage sans rien
+      // affirmer de plus fort.
+      const ai = aideDe(activeBundle[i]);
+      const compte = ai ? ' · ' + tr('aid_over').replace('{won}', ai.won).replace('{of}', ai.of) : '';
+      if (et) et.textContent = (l ? '· ' + l[0] : '') + compte;
+    }
+    document.getElementById('gr-scope-lab').textContent = ex
+      ? tr('at_exam') + (ex.episodes ? ' ×' + ex.episodes : '')
+      : tr('this_run');
+    for(const id of ['gr-rs-relays','gr-rs-steps']){
+      const el=document.getElementById(id); if(el) el.style.display = ex ? 'none' : '';
+    }
+    const v=document.getElementById('gr-verdict');
+    // WON = the far bounty reached camp (relay achieved — the env's raison
+    // d'être). Anything else is a loss, near-loop crumbs included.
+    // ⚖️ **AN ARENA FILM CARRIES ITS VERDICT, computed by `gatherelay::play::verdict`** —
+    // the dual boolean, at its one site. The player draws it and decides nothing. Since
+    // the gallery's films carry it too (`stamp_verdict`, bench/replay.rs).
+    // ⚠️ The line below is only for a film recorded before: it is NOT `is_a_win` (near AND
+    // relayed far, both banked), it says WON on far fruit alone. Re-record to judge by `verdict`.
+    const carried = hdr && typeof hdr.verdict === 'boolean' ? hdr.verdict : null;
+    const won = carried !== null ? carried : (r.far>0||r.relayed>0);
+    if(won){v.textContent=tr('won');v.className='won';}
+    else if(LIVE_OPEN){v.textContent='';v.className='';}
+    else{v.textContent=tr('lost');v.className='lost';}
+    document.getElementById('gr-r-far').textContent=r.far;
+    document.getElementById('gr-r-near').textContent=r.near;
+    document.getElementById('gr-r-relayed').textContent=r.relayed;
+    if(!ex){
+      document.getElementById('gr-r-relays').textContent=r.relays;
+      document.getElementById('gr-r-steps').textContent=r.steps;
+    }
+    // ⏪ **LE COMPTEUR « HÉRITÉ » A ÉTÉ RETIRÉ** — arbitrage du 2026-08-15. La
+    // golden rain ALREADY says she is being answered, and it says it better than a
+    // number; the count belongs to the bench's report, which prints it
+    // (`calls 1722/6931`). *An image and a figure saying the same thing is one too many.*
+  }
+
+  // 🔴 **AN EXACT MATCH FIRST, THE WILDCARD ONLY AS A FALLBACK.**
+  //
+  // Combos are padded with `null` to the widest label, and `null` matches ANY
+  // value — which is right for a bundle whose replays carry different numbers of
+  // axes, and was fatal as soon as taught replays arrived. A native combo
+  // `[sarsa, small, classic, null]` matched the selection
+  // `[sarsa, small, classic, call-aimer]`, `findIndex` returned it first, and the
+  // taught replay **could not be selected at all**: clicking its axis value
+  // re-showed the native one, HUD, aura and verdict included.
+  //
+  // *A wildcard that outranks the value it stands in for hides exactly the entry
+  // the reader asked for.*
+  function comboIndex(c){
+    const exact=combos.findIndex(k=>k.length===c.length&&k.every((v,i)=>v===c[i]));
+    if(exact>=0)return exact;
+    return combos.findIndex(k=>
+      k.length===c.length&&k.every((v,i)=>v===null||c[i]===null||v===c[i]));
+  }
+
+  // Default axes for empty-bundle preview: 3 axes with known canonical values.
+  //
+  // 🚫 **`ac` ne s'y pré-déclare plus** : aucune galerie servie n'a de bras d'actor-
+  // critic — le bouton restait grisé pour toujours, une place prise par une porte
+  // qui ne mène nulle part. S'il entre un jour par un replay chargé, `dataVals`
+  // le fait réapparaître : retiré du DÉFAUT, pas de l'axe.
+  const DEFAULT_AXES=[
+    ['baseline','sarsa','mc','mappo','risen-learning'],
+    ['small','full'],
+    ['classic','generalization']
+  ];
+
+  function rebuild(){
+    panel.innerHTML='';
+    document.getElementById('gr-panel').style.display='';
+    // Always show all known axis values (from DEFAULT_AXES), grayed out when
+    // no matching replay exists. This lets the user see the full grid even
+    // when only some JSONs have been generated yet.
+    // 🎓 **LE QUATRIEME SEGMENT NE FAIT PLUS UN AXE.**
+    //
+    // Les noms de fichiers gardent leur maniere (`_witness`, `_call-aimer`,
+    // `_lesson`) — that is the schema everywhere else, and `risen-learning-bench` produces
+    // some the gallery does not show. But the player FOLDS it into the button's
+    // state instead of making a row of it: one more row asked a question to which
+    // only one answer existed, and the fallback labelled it "AXE 4".
+    //
+    // ⟹ We draw only the axes that have a name. The number of NAMED axes IS the
+    // definition of what the gallery offers.
+    const numAxes=Math.min(Math.max(nd,DEFAULT_AXES.length),I18N[LANG].dim_names.length);
+    for(let d=0;d<numAxes;d++){
+      const row=document.createElement('div');row.className='gr-row';
+      const lab=document.createElement('span');lab.className='gr-dim';
+      lab.textContent=I18N[LANG].dim_names[d];row.appendChild(lab);
+      const sw=document.createElement('div');sw.className='gr-sw';
+      // Union of DEFAULT_AXES values and actual combo values on this axis.
+      const defVals=DEFAULT_AXES[d]||[];
+      const dataVals=activeBundle.length>0?[...new Set(combos.map(c=>c[d]).filter(v=>v!=null))]:[];
+      const allVals=[...new Set([...defVals,...dataVals])]
+        .sort((a,b)=>(RANK[a]??99)-(RANK[b]??99));
+      allVals.forEach(v=>{
+        const b=document.createElement('button');b.className='gr-opt';
+        const lore=I18N[LANG].lore[v];
+        // Axis 0 (cueilleurs): name + description stacked vertically.
+        // Other axes: name + description inline.
+        const isModelAxis=d===0;
+        if(isModelAxis){
+          b.classList.add('gr-model');
+          b.style.flexDirection='column';
+          b.style.alignItems='center';
+          // 🎨 **THE FOUR COLOURS ARE THE FOUR MODELS** (reading settled by the model
+          // author's call): Q = Rouge = Buts · SARSA = Bleu = Résultats · MAPPO =
+          // Vert = Moyens · MC = Jaune = Impacts. Each colour is an essential
+          // difference, and one manner only suits it — that is what the button
+          // "Être aidées" shows opposite each. The elder has no colour: she holds
+          // the amalgam.
+          const couleur=COLOUR_OF_MODEL[v];
+          if(couleur){b.style.borderLeft='4px solid '+couleur;b.style.paddingLeft='8px';}
+          // Keep the method name and a short description on separate lines.
+          b.innerHTML=lore?'<span class="gr-name">'+lore[0].replace(/ *\([^)]*\)\s*$/,'')+'</span><small>'+lore[1]+'</small>'
+                          :'<span class="gr-name">'+v+'</span>';
+        }else{
+          b.innerHTML=lore?'<span class="gr-name">'+lore[0]+'</span><span class="gr-sep">·</span><small>'+lore[1]+'</small>'
+                          :'<span class="gr-name">'+v+'</span>';
+        }
+        if(activeBundle.length===0){
+          b.disabled=true;
+        }else{
+          if(sel[d]===v)b.classList.add('on');
+          const trial=sel.slice();trial[d]=v;
+          const idx=comboIndex(trial);
+          // 🪧 **NO REPLAY, NO BUTTON — and nothing ever moves on its own.**
+          //
+          // 🔴 The rule was `!exact && !anywhere`: a button stayed clickable as soon
+          // that its value existed SOMEWHERE, and the click kept that value while
+          // moving the OTHER axes toward the nearest replay. Seen from the screen,
+          // clicking "Risen Learning" then "Brume épaisse" sent you back to
+          // the first model: *the buttons looked wired to one another.*
+          //
+          // ⟹ A button is active if, and only if, THE replay it names exists. The
+          // grid is sparse — the elder does not run every cell, the helped pupils
+          // are not every model — and an empty cell is said by greying, never by
+          // taking the reader elsewhere. *A control that answers something other
+          // than what it was asked is worse than a control switched off.*
+          //
+          // 🔒 One cannot get locked in: the current selection is valid, so on each
+          // axis its own value stays active. One travels one step at a time.
+          b.disabled=idx<0;
+          b.onclick=()=>{
+            // `idx` is captured at render time, and the panel is rebuilt at every
+            // change: it therefore describes the current selection.
+            if(idx<0)return;
+            sel=trial.slice();
+            rebuild();loadEntry(idx);playing=true;
+            document.getElementById('gr-play').innerHTML='&#10074;&#10074;';
+            // The selection changed gatherer: the toggle may no longer have an
+            // object (see `syncToggle`), in which case it folds here.
+            syncToggle();
+          };
+        }
+        sw.appendChild(b);
+      });
+      // 📜 **UN AXE QUI N'OFFRE AUCUN CHOIX NE S'AFFICHE PAS.**
+      //
+      // On "Risen Learning" the exam has no value: the elder plays its own
+      // arm, nobody helps it. The row stayed there, wholly greyed — a question put
+      // to the reader for which no answer was possible.
+      //
+      // ⚠️ Except in an empty preview (no replay loaded), where EVERYTHING is
+      // disabled and the full grid is precisely what we want to show.
+      const aucunChoix = activeBundle.length > 0
+        && [...sw.children].every(b => b.disabled);
+      if (aucunChoix) continue;
+      row.appendChild(sw);panel.appendChild(row);
+    }
+  }
+
+  // Debug handle (harmless in production; lets tooling inspect the panel).
+  window.GR={get combos(){return combos;}, get sel(){return sel.slice();}, get activeBundle(){return activeBundle;}};
+
+  // 🛰️ **THE EMBEDDING API — the arena's page drives the player through it.**
+  //
+  // The gallery is `cargo viz`: a BUNDLE baked into the page. The arena adds the other
+  // grain — a film that GROWS while a game is played, and two players kept on the same
+  // tick. Every call below moves data the page received from `gatherelay::play`; none
+  // computes a score, a verdict or a stop. *The player draws; it decides nothing.*
+  //
+  //   GatherelayPlayer.load([{label, data:[header, frame…]}])   replace the films
+  //   GatherelayPlayer.push(label, frame, header?)               append one frame (live)
+  //   GatherelayPlayer.follow(true|false)                        hold the last frame
+  //   GatherelayPlayer.live(on, over?)                           play on, wait at the last frame for the next push;
+  //                                                              no "lost" banner until `over` says the game has ended
+  //   GatherelayPlayer.seek(t) · .onTick(cb)                     side-by-side sync
+  function refreshDerived(){
+    RESULTS=activeBundle.map(e=>{
+      const fr=e.data[e.data.length-1]||{};
+      return {far:dget(fr,'banked.far',0), near:dget(fr,'banked.near',0),
+              relayed:dget(fr,'banked.far_relayed',0), relays:dget(fr,'relays',0), steps:dget(fr,'step',0)};
+    });
+    for(const e of BUNDLE){ MARKED.set(e.label, 0); }
+  }
+  window.GatherelayPlayer={
+    load(entries){
+      BUNDLE.length=0; for(const e of entries){ BUNDLE.push({label:e.label, data:e.data.slice()}); }
+      rebuildAll(); refreshDerived();
+      if(activeBundle.length>0){ loadEntry(Math.max(0,comboIndex(sel))); }
+    },
+    // 🧭 **THE MATRIX CALLS — the arena's cartouches drive the selection here.**
+    // `values` are the combo's axis values in order (`['mc','small','generalization']`);
+    // the move is the same as a button click: sel, rebuild, loadEntry. Returns
+    // false on a combination the bundle does not carry — the caller greys itself.
+    select(values){
+      const trial=values.slice(); while(trial.length<nd)trial.push(null);
+      const idx=comboIndex(trial); if(idx<0)return false;
+      sel=trial; rebuild();loadEntry(idx);playing=true;
+      document.getElementById('gr-play').innerHTML='&#10074;&#10074;';
+      // 🧭 Called from a matrix cartouche: the panel was folded at load (too
+      // imposing unasked) — the click asks for these very axes, so it opens,
+      // and the wheel's state follows.
+      const panel=document.getElementById('gr-panel');
+      if(panel && panel.classList.contains('folded')){
+        panel.classList.remove('folded');
+        const g=document.getElementById('gr-gear'); if(g)g.classList.remove('on');
+        layout();
+      }
+      syncToggle(); return true;
+    },
+    push(label, frame, header){
+      let e=BUNDLE.find(x=>x.label===label);
+      if(!e){ e={label, data:[header||{}]}; BUNDLE.push(e); rebuildAll(); }
+      else if(header){ e.data[0]=header; }
+      e.data.push(frame);
+      refreshDerived();
+      const i=activeBundle.findIndex(x=>x.label===label);
+      if(i>=0 && activeBundle[i].label===currentLabel){
+        const d=activeBundle[i].data; H=d[0]||{}; FR=d.slice(1); N=FR.length||1;
+        if(FOLLOW){ t=N-1; }
+        showResult(i);
+      } else if(i>=0 && !currentLabel){ loadEntry(i); }
+    },
+    follow(on){ FOLLOW=!!on; if(FOLLOW){ t=Math.max(0,N-1); playing=true; } },
+    live(on, over){
+      LIVE=!!on; LIVE_OPEN=LIVE&&!over;
+      if(LIVE){ playing=true; document.getElementById('gr-play').innerHTML='&#10074;&#10074;'; }
+      const i=activeBundle.findIndex(x=>x.label===currentLabel); if(i>=0) showResult(i);
+    },
+    seek(tick){ t=Math.max(0,Math.min(N-1,tick|0)); },
+    onTick(cb){ TICK_LISTENERS.push(cb); },
+    current(){ return {label:currentLabel, t:Math.floor(t), n:N}; },
+  };
+
+  window.addEventListener('resize',layout);
+  document.getElementById('gr-lang-fr').onclick=()=>{LANG='fr';applyLang();};
+  document.getElementById('gr-lang-en').onclick=()=>{LANG='en';applyLang();};
+  applyLang();
+  // ❤️‍🔥 Rebuild everything when the toggle changes.
+  function rebuildAll() {
+    activeBundle = showTaught ? bundleAllume() : bundleEteint();
+    combos.length = 0;
+    combos.push(...activeBundle.map(e => e.label.split(' · ').map(s => s.trim())));
+    const newNd = combos.length > 0 ? Math.max(...combos.map(c => c.length)) : 0;
+    combos.forEach(c => { while (c.length < newNd) c.push(null); });
+    if (activeBundle.length > 0) {
+      // 🔴 **THE SELECTION IS KEPT — it used to jump back to the first model.**
+      //
+      // Toggling the button changes the BUNDLE, hence the number of axes (taught
+      // replays carry one more). `sel` was rebuilt from scratch and returned the
+      // first value of each axis: one let go of the button and found oneself at the
+      // first gatherer, having asked for nothing.
+      //
+      // ⟹ What the reader was watching, they keep watching. Each axis keeps its
+      // value if it survives the bundle change; only the axes that
+      // apparaissent ou disparaissent bougent. *Un filtre change ce qu'on PEUT voir,
+      // jamais ce qu'on regarde.*
+      const prev = sel.slice();
+      sel = Array.from({length: newNd}, (_, d) => {
+        const vals = [...new Set(combos.map(c => c[d]).filter(v => v != null))]
+          .sort((a, b) => (RANK[a] ?? 99) - (RANK[b] ?? 99));
+        if (prev[d] != null && vals.includes(prev[d])) return prev[d];
+        return vals[0] ?? null;
+      });
+      // The grid is sparse: keeping each value does not guarantee that THEIR
+      // combination exists. We then fall back on the replay that resembles it most —
+      // and the MODEL weighs more than the rest, because it is what was being followed.
+      if (comboIndex(sel) < 0) {
+        const like = c => c.reduce((s, x, i) => s + (x === sel[i] ? (i === 0 ? 100 : 1) : 0), 0);
+        sel = combos.reduce((a, b) => (like(b) > like(a) ? b : a), combos[0]).slice();
+      }
+      // 🕊️ **ON VIENT D'ALLUMER, ET CE QU'ON REGARDE NE MONTRE RIEN.**
+      //
+      // 🎯 **OPEN ON THE CASE WHERE THE AID DECIDES — and on nothing else.**
+      //
+      // Putting a true case forward is staging; removing the cases one dislikes
+      // would be selecting on the outcome. **Nothing is hidden here**: every arm
+      // stays reachable, including those where much is given for nothing — which
+      // are results, and among the most interesting in the corpus.
+      //
+      // The criterion is a ONE-TERM COMPARISON the reader can redo with a click:
+      // the helped gatherer wins where the same one, alone, loses. Measured here:
+      // Q on morning·paths relays 0 alone and 7700 helped. *The demonstration IS
+      // the gesture* — switch the button off and the 7700 falls to 0.
+      //
+      // The button says "Être aidées"; if it opens on the one arm nobody helped, it
+      // keeps its promise backwards. When the gallery holds provenance and the
+      // selection carries none, we go to the one that carries the most. *Once only,
+      // at lighting* — afterwards the player follows what the person chooses.
+      if (showTaught) {
+        const gagne = c => {
+          const k = comboIndex(c);
+          if (k < 0) return null;
+          const h = activeBundle[k] && activeBundle[k].data && activeBundle[k].data[0];
+          const ex = h && h.exam;
+          if (h && typeof h.verdict === 'boolean') return h.verdict; // play::verdict, stamped
+          const r = ex ? {far:ex.far|0, relayed:ex.far_relayed|0} : RESULTS[k];
+          return r.far > 0 || r.relayed > 0; // a film recorded before the stamp
+        };
+        // The same gatherer's native arm, same world: the combination without the
+        // tutoring segments.
+        const decide = c => {
+          if (!isTaught({label: c.filter(v => v != null).join(' · ')})) return false;
+          const nu = c.slice(); for (let d = 3; d < nu.length; d++) nu[d] = null;
+          const t = gagne(c), n = gagne(nu);
+          return t === true && n === false;
+        };
+        // 🔴 **ON DEMANDAIT SARSA, LA PAGE RÉPONDAIT Q.**
+        //
+        // `combos.find(decide)` swept the WHOLE gallery and stopped at the first
+        // case where the aid decides — Q, which comes first in RANK. One watched
+        // SARSA's witness lose, clicked "Être aidées", and the victory shown was
+        // another gatherer's. Measured: SARSA witness `far 0`, then
+        // `far 2350 · Sur demande` — Q's 2350, while SARSA's real helped arm is
+        // worth 2250. *The one-term comparison this button exists to offer changed
+        // two of them, including the one that had been chosen.*
+        //
+        // 🔒 The button is already greyed where no manner helps THIS couple
+        // (`taughtExistsFor`, per gatherer AND per world). When it is active the
+        // target is therefore in the same gatherer and the same world: only the
+        // MANNER is left to choose. The jump never touches the first three
+        // axes.
+        const ici = c => c[0] === sel[0] && c[1] === sel[1] && c[2] === sel[2];
+        const candidats = combos.filter(ici);
+        const cible = candidats.find(decide);
+        if (cible && !decide(sel)) sel = cible.slice();
+        else if (marksOf(sel) === 0 && candidats.length > 0) {
+          const best = candidats.reduce((a, b) => (marksOf(b) > marksOf(a) ? b : a), candidats[0]);
+          if (marksOf(best) > 0) sel = best.slice();
+        }
+      }
+    } else { sel = []; }
+    nd = newNd;
+    RESULTS.length = 0;
+    RESULTS.push(...activeBundle.map(e => {
+      const fr = e.data[e.data.length - 1] || {};
+      const far = dget(fr, 'banked.far', 0), nearB = dget(fr, 'banked.near', 0), relayed = dget(fr, 'banked.far_relayed', 0);
+      return {far, near: nearB, relayed, relays: dget(fr, 'relays', 0), steps: dget(fr, 'step', 0)};
+    }));
+    rebuild();
+    const idx = comboIndex(sel);
+    if (idx >= 0) { loadEntry(idx); playing = true; document.getElementById('gr-play').innerHTML = '&#10074;&#10074;'; }
+    syncToggle();
+  }
+  if(activeBundle.length>0){loadEntry(Math.max(0,comboIndex(sel)));}
+  requestAnimationFrame(loop);
+  document.getElementById('gr-play').onclick=function(){playing=!playing;this.innerHTML=playing?'&#10074;&#10074;':'&#9654;';};
+  // 🔴 **`t=0` IS NOT ENOUGH — and this defect has been here since July.** The
+  // fireworks (and now the rain) fire on an EDGE: `prevBanked` keeps the counters
+  // from the end of the replay, so after a click on ↻ nothing ever rises again and
+  // **not a single particle falls in the whole re-watch**. Rewinding the image
+  // without rewinding what triggers it is
+  // rembobiner à moitié.
+  document.getElementById('gr-restart').onclick=()=>{
+    t=0; fireworks=[]; prevBanked={far:0,near:0,relayed:0}; rainedAt=-1;
+  };
+  document.getElementById('gr-speed').oninput=function(){sps=+this.value;document.getElementById('gr-speedv').innerHTML=this.value+'&times;';};
+  document.getElementById('gr-bar').onclick=function(e){const r=this.getBoundingClientRect();
+    t=Math.max(0,Math.min(N-1,(e.clientX-r.left)/r.width*(N-1)));playing=false;
+    // Same reason as at ↻: jumping in time without resetting the edges lets the
+    // reader believe nothing has been banked since. We restart from the counters of
+    // the targeted frame rather than from zero — jumping forward must not replay
+    // every burst that was skipped.
+    {const g=FR&&FR[Math.floor(t)];
+     prevBanked={far:dget(g,'banked.far',0),near:dget(g,'banked.near',0),
+                 relayed:dget(g,'banked.far_relayed',0)};
+     fireworks=[]; rainedAt=Math.floor(t);}
+    document.getElementById('gr-play').innerHTML='&#9654;';};
+  // ❤️‍🔥 Toggle handler — show/hide taught replays.
+  //
+  // 🔑 **ALWAYS VISIBLE, GREYED OUT WHEN THERE IS NOTHING TO SHOW.**
+  //
+  // It used to be hidden outright when the gallery held no taught arm, and a
+  // hidden control teaches the reader that the FEATURE does not exist — where the
+  // truth is that this particular gallery has not been fed it. *An absent button
+  // and a button with nothing behind it read the same and do not say the same
+  // thing* — the rule this bench already applies to an empty matrix cell, which
+  // prints `—` and never `0`.
+  //
+  // Its tooltip says which of the two it is, so the greyed state is legible
+  // rather than merely inert.
+  const toggleBtn = document.getElementById('gr-risen-learning-aidant');
+
+  /// Does this gatherer have a taught arm in THIS gallery?
+  function taughtExistsFor() {
+    // ⚠️ **NOT "she has a taught arm" but "a manner HELPS her".**
+    //
+    // The Rust side marks `retenu` only if the aid beats the witness. Where none
+    // does — measured: `sarsa · expedition · paths`, 45/ep alone against 0 helped —
+    // the button greys. ⚠️ **It is an owned demonstration choice**, the model
+    // author's call: it hides a true fact, and the CHANGELOG names the hidden
+    // figure. *A refusal owned is not a lack, but it gets written down.*
+    // 🔴 **PER GATHERER AND PER WORLD, not per gatherer alone.** The Rust side
+    // marks the retained one for a couple (gatherer, cell); this test read the
+    // gatherer only. MC has a retained mark on the fog, so its button stayed active
+    // on the paths — where the aid takes it from 7700 to 3850 — and lighting it
+    // there showed a pairing that does not exist, with no label. *A greying decided
+    // on part of the selection lies about the rest.*
+    const ici = sel.slice(0, 3).filter(v => v != null).join(' · ');
+    // 🔢 Allumé dès qu'UNE aide existe pour ce couple — sa force est dite à côté
+    // du bouton, jamais cachée. `retenu` continue de décider ce qui s'OUVRE.
+    return ici !== '' && BUNDLE.some(e =>
+      aideDe(e) && e.label.split(' · ').slice(0, 3).join(' · ') === ici);
+  }
+
+  // 🕊️ **THE ELDER DOES NOT HELP HERSELF — the button folds and greys.**
+  //
+  // On "Risen Learning" there is no taught arm at all: the elder plays its
+  // own, nobody shows it to her. Leaving the toggle lit there would offer a filter
+  // with no object, and the exam axis would stay displayed without a single
+  // reachable value. Folding makes both disappear at once.
+  //
+  // ⚠️ **An owned exception to the rule "a filter does not change what one is
+  // watching".** It has a price: coming back to a pupil leaves the toggle off
+  // where it had been lit. The model author's call, 2026-08-15, variant (b) —
+  // preferred to greying-without-folding because an empty axis left on screen puts
+  // a question to the reader for which no answer exists.
+  //
+  // 📐 And it is not "the external engine cannot be helped": the external seat IS a possible pupil
+  // (`the_arms.rs`, *"the external seat is now a possible student"*). It is "this
+  // gallery holds none", and the tooltip says exactly that.
+  function syncToggle() {
+    const can = hasTaught && taughtExistsFor();
+    toggleBtn.disabled = !can;
+    const key = !hasTaught ? 'risen_learning_aidant_none'
+              : can ? 'risen_learning_aidant_desc'
+                    : 'risen_learning_aidant_none_model';
+    toggleBtn.setAttribute('data-i18n-title', key);
+    toggleBtn.setAttribute('title',
+      key === 'risen_learning_aidant_none' ? tr('risen_learning_aidant_none')
+      : key === 'risen_learning_aidant_desc' ? tr('risen_learning_aidant_desc')
+      : tr('risen_learning_aidant_none_model'));
+    if (!can && showTaught) {
+      // `showTaught` is set to false BEFORE `rebuildAll`, which calls this function
+      // back: the branch is therefore not re-entered, and there is no loop.
+      showTaught = false;
+      toggleBtn.classList.remove('on');
+      rebuildAll();
+    }
+  }
+
+  // ⚙️ The wheel folds the panel. The state is not remembered from one replay to
+  // the next: it is a comfort gesture, not a setting.
+  const gearBtn = document.getElementById('gr-gear');
+  gearBtn.onclick = function() {
+    const panel = document.getElementById('gr-panel');
+    const folded = panel.classList.toggle('folded');
+    this.classList.toggle('on', folded);
+    // 🔴 Without this `layout()`, the freed room stayed empty: the canvas keeps the
+    // size computed at the last call, and the wheel called nothing back.
+    layout();
+  };
+
+  toggleBtn.onclick = function() {
+    if (this.disabled) return;
+    showTaught = !showTaught;
+    this.classList.toggle('on', showTaught);
+    rebuildAll();
+  };
+  syncToggle();
+})();
+</script>
+</body>
+</html>

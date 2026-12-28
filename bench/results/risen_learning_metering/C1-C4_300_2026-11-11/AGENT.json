@@ -1,0 +1,7 @@
+{
+  "agent": "rire-agent",
+  "binary": "(local path removed)",
+  "sha256_16": "769712b4ce32e7f8",
+  "engine_commit": "4852866",
+  "engine_tree": "clean worktree, built against the frozen bench with episodes played to max_steps"
+}

@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/gatherelay",
+    "crates/gatherelay-learners",
+    "crates/gatherelay-harness",
+    "crates/gatherelay-gpu",
+    "crates/gatherelay-wasm",
+]
+
+exclude = ["crates/gatherelay-py"]
+default-members = [
+    "crates/gatherelay",
+    "crates/gatherelay-learners",
+    "crates/gatherelay-harness",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/dieidos/Gatherelay"
+
+[workspace.dependencies]
+gatherelay = { path = "crates/gatherelay", version = "0.1.0" }
+gatherelay-learners = { path = "crates/gatherelay-learners", version = "0.1.0" }
+gatherelay-gpu = { path = "crates/gatherelay-gpu", version = "0.1.0" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+debug = "line-tables-only"
+
+[profile.measure]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"

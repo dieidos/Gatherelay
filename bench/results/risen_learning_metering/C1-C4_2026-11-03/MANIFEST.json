@@ -1,0 +1,39 @@
+{
+  "commit": "6a3ddd5",
+  "dirty_tree": false,
+  "binary": "(local path removed)",
+  "binary_sha": "5374989c8fa2576e",
+  "concurrency": 1,
+  "started": "2026-11-03T21:56:36.4541611+01:00",
+  "models": [
+    "external"
+  ],
+  "cells": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+  ],
+  "seeds": [
+    11,
+    42,
+    97,
+    123,
+    777
+  ],
+  "warning": "SEQUENTIAL campaign: no arm competed with another HERE. Rule 14 also asks the campaign to run alone on the machine, which the runner cannot observe — treat a duration as publishable only if that was true.",
+  "resumes": [
+    {
+      "at": "2026-11-03T22:06:22.58001+01:00",
+      "dirty_tree": false,
+      "already": 7,
+      "concurrency": 1
+    },
+    {
+      "at": "2026-11-03T22:13:51.4465922+01:00",
+      "dirty_tree": false,
+      "already": 8,
+      "concurrency": 1
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+[package]
+name = "gatherelay-harness"
+build = "build.rs"
+description = "Training harness for Gatherelay environments: adapters, encoders, ontologies, pluggable learners, bench and CLI. Depends on no learning engine — any learner joins through the public `Learner` socket."
+version.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+documentation = "https://docs.rs/gatherelay-harness"
+keywords = ["reinforcement-learning", "benchmark", "marl", "multi-agent", "harness"]
+categories = ["science", "simulation", "command-line-utilities"]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+gatherelay.workspace = true
+gatherelay-learners.workspace = true
+gatherelay-gpu = { workspace = true, optional = true }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[features]
+default = []
+
+
+gpu = ["dep:gatherelay-gpu"]
+
+[[bin]]
+name = "gatherelay_web"
+path = "bin/gatherelay_web.rs"
+
+[[bin]]
+name = "wire-agent"
+path = "bin/wire_agent.rs"
+
+[[bin]]
+name = "cooperation"
+path = "bin/cooperation.rs"
+

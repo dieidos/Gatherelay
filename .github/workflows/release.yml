@@ -1,0 +1,103 @@
+name: release
+
+# A pushed `v*` tag builds and tests everything, then publishes to PyPI through Trusted Publishing.
+# Manual runs build and test only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    name: cross-language golden on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo install wasm-pack --locked --version 0.15.0
+      - run: wasm-pack build crates/gatherelay-wasm --release --target nodejs --out-dir pkg-node
+      - name: native and wasm agree byte for byte
+        shell: bash
+        run: cargo run -q -p gatherelay --example play_golden | node crates/gatherelay-wasm/golden.mjs
+      - name: native and the Python wheel agree byte for byte
+        shell: bash
+        run: |
+          pip install maturin
+          maturin build --release --manifest-path crates/gatherelay-py/Cargo.toml --out dist
+          pip install "$(ls dist/*.whl)[test,mcp]"
+          gatherelay check
+          cd crates/gatherelay-py && python -m pytest -q tests/test_arena.py
+
+  sdist:
+    name: source distribution
+    needs: golden
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --manifest-path crates/gatherelay-py/Cargo.toml --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-sdist
+          path: dist
+
+  wheels:
+    name: wheel for ${{ matrix.target }}
+    needs: golden
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          args: --release --manifest-path crates/gatherelay-py/Cargo.toml --out dist
+          manylinux: auto
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist
+
+  publish:
+    name: publish to PyPI
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [sdist, wheels]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1

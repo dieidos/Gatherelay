@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="350" viewBox="0 0 1100 350" role="img" aria-labelledby="title desc">
+  <title id="title">If the AI does not relay, it tires!</title>
+  <desc id="desc">After four steps, a single carrier retains about 4% of the fruit. Switching carriers at every step retains about 45%.</desc>
+  <!-- Risen Learning, English expert arena. https://risen-learning.com/en/arena/?mode=expert -->
+  <g font-family="Inter Variable, Inter, Arial, sans-serif" fill="#F0F2F5">
+    <rect width="1100" height="350" rx="20" fill="#0D1117"/>
+    <g transform="translate(0 10)">
+      <text x="20" y="31" font-size="26" font-weight="600" letter-spacing="1" fill="#8B95A8"><tspan fill="#FFFFFF">ALONE</tspan> · 4 STEPS IN ONE GO · e^(−0.2 × 4²) ≈ 4%</text>
+      <path d="M60 108 L84 64 L108 108Z" fill="#8C69A8"/>
+      <path d="M1000 92 a26 18 0 0 1 52 0Z" fill="#FFD965"/>
+      <rect x="1022" y="92" width="8" height="18" fill="#7A5A3A"/>
+      <path d="M990 100 H130" stroke="#8B95A8" stroke-width="2" stroke-dasharray="6 6"/>
+      <circle cx="960" cy="100" r="22.4" fill="#FFD965"/>
+      <circle cx="760" cy="100" r="20.3" fill="#FFD965"/>
+      <circle cx="560" cy="100" r="15.0" fill="#FFD965"/>
+      <circle cx="360" cy="100" r="9.1" fill="#FFD965"/>
+      <circle cx="170" cy="100" r="4.5" fill="#FFD965"/>
+      <circle cx="900" cy="62" r="14" fill="#8FAADC"/>
+      <text x="140" y="150" font-size="27" fill="#F0F2F5">Back at camp, 4% is left</text>
+      <text x="20" y="201" font-size="26" font-weight="600" letter-spacing="1" fill="#CFAFE7"><tspan fill="#FFFFFF">TOGETHER</tspan> · A RELAY AT EVERY STEP · (e^(−0.2 × 1²))⁴ ≈ 45%</text>
+      <path d="M60 278 L84 234 L108 278Z" fill="#8C69A8"/>
+      <path d="M1000 262 a26 18 0 0 1 52 0Z" fill="#FFD965"/>
+      <rect x="1022" y="262" width="8" height="18" fill="#7A5A3A"/>
+      <path d="M990 270 H130" stroke="#CFAFE7" stroke-width="2"/>
+      <circle cx="960" cy="270" r="22.4" fill="#FFD965"/>
+      <circle cx="760" cy="270" r="20.3" fill="#FFD965"/>
+      <circle cx="560" cy="270" r="18.3" fill="#FFD965"/>
+      <circle cx="360" cy="270" r="16.6" fill="#FFD965"/>
+      <circle cx="170" cy="270" r="15.0" fill="#FFD965"/>
+      <circle cx="860" cy="232" r="12" fill="#8FAADC" opacity="1"/>
+      <circle cx="660" cy="232" r="12" fill="#8FAADC" opacity="0.55"/>
+      <circle cx="460" cy="232" r="12" fill="#8FAADC" opacity="1"/>
+      <circle cx="265" cy="232" r="12" fill="#8FAADC" opacity="0.55"/>
+      <text x="140" y="320" font-size="27" fill="#F0F2F5">Back at camp, 45% is left: eleven times more!</text></g>
+  </g>
+</svg>

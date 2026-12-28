@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+<title id="title">Run Gatherelay locally</title>
+<desc id="desc">Install Gatherelay with pip. Play the recorded C1 demonstration and open the local replay in a browser, or connect a Python policy through PettingZoo.</desc>
+<style>
+text{font-family:Inter,system-ui,'Segoe UI',sans-serif;text-anchor:middle;fill:#241A2E;font-weight:600;font-size:23px}
+.head{font-family:'Source Serif 4',Georgia,serif;font-size:35px}
+.label{font-size:17px;font-weight:700;letter-spacing:1px}
+.cmd{font-family:'JetBrains Mono',Consolas,monospace;font-size:21px}
+.note{font-size:19px;font-weight:500;fill:#5C5364}
+</style>
+<rect width="1000" height="510" rx="18" fill="#FAF8FB"/>
+<path d="M18 3H982" stroke="#6B4A88" stroke-width="5" stroke-linecap="round"/>
+<text class="head" x="500" y="52">Run Gatherelay on your machine</text>
+<text class="note" x="500" y="85">Python 3.10+ virtual environment · CPU · No API key</text>
+<g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#2F4E85" d="M500 192V207Q500 217 490 217H268Q256 217 256 229V241M248 233L256 241L264 233"/>
+<path stroke="#3C6B2A" d="M500 192V207Q500 217 510 217H732Q744 217 744 229V241M736 233L744 241L752 233"/>
+<path stroke="#2F4E85" d="M256 348V382M248 374L256 382L264 374"/>
+<path stroke="#3C6B2A" d="M744 348V382M736 374L744 382L752 374"/>
+</g>
+<rect x="181" y="107" width="638" height="85" rx="14" fill="#F3EEF7" stroke="#6B4A88" stroke-width="2"/>
+<text class="label" x="500" y="138" style="fill:#6B4A88">1 · INSTALL GATHERELAY</text>
+<text class="cmd" x="500" y="171">pip install gatherelay</text>
+<rect x="32" y="249" width="448" height="99" rx="14" fill="#EDF1F8" stroke="#2F4E85" stroke-width="2"/>
+<text class="label" x="256" y="284" style="fill:#2F4E85">2A · PLAY THE TUTOR DEMO</text>
+<text class="cmd" x="256" y="322">gatherelay play --cell C1</text>
+<rect x="520" y="249" width="448" height="99" rx="14" fill="#EEF5EA" stroke="#3C6B2A" stroke-width="2"/>
+<text class="label" x="744" y="284" style="fill:#3C6B2A">2B · CONNECT A PYTHON AGENT</text>
+<text class="cmd" x="744" y="322">import gatherelay</text>
+<rect x="32" y="390" width="448" height="94" rx="14" fill="#FFFFFF" stroke="#2F4E85" stroke-width="2"/>
+<text class="cmd" x="256" y="428">gatherelay viz</text>
+<text class="note" x="256" y="461">Watch the replay in your browser</text>
+<rect x="520" y="390" width="448" height="94" rx="14" fill="#FFFFFF" stroke="#3C6B2A" stroke-width="2"/>
+<text x="744" y="428">PettingZoo · Two agents</text>
+<text class="note" x="744" y="461">Replace the sampler with your policy</text>
+</svg>

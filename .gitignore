@@ -1,0 +1,28 @@
+# Build artefacts
+/.builds/
+target/
+*.pyd
+*.pdb
+*.so
+dist/
+pkg/
+pkg-node/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Bench output
+/site/
+/replays/
+replays/*.html
+/bench/results/local/
+.ipynb_checkpoints/
+.env
+.env.local
+bench/results/**/*.log
+
+# Local
+.claude/

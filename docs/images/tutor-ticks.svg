@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="434" viewBox="0 0 880 434" role="img" aria-labelledby="title desc">
+  <title id="title">C1 and C2 · Same input for B, different tutor actions</title>
+  <desc id="desc">Before tick 5, A and B share the camp. A holds the near basket. The tutor orders B left against the boundary while A deposits. At tick 6 A is empty-handed and the tutor orders B right. A’s load is absent from B’s actor input.</desc>
+  <style>
+    text{font-family:Inter,Arial,sans-serif;font-weight:600;fill:#f0f2f5;text-anchor:middle}
+    .panel{fill:#151a24;stroke:#313948;stroke-width:2}
+    .tick{font:700 21px 'JetBrains Mono',Consolas,monospace;fill:#ffd965}
+    .label{font-size:23px}
+    .small{font-size:20px;fill:#bdc6d6}
+    .action{fill:#d7b6f3;font-size:26px;font-weight:700}
+    .animal{font:normal 32px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+    .key{fill:#f0f2f5;font-size:17px}
+    .bottom{fill:#262338}
+    @media(prefers-color-scheme:light){
+      text{fill:#241a2e}.panel{fill:#f8f7fb;stroke:#e3dce9}.tick{fill:#895508}
+      .small{fill:#585067}.action{fill:#743e92}.bottom{fill:#eee6f6}
+    }
+  </style>
+  <defs>
+    <g id="camp">
+      <rect width="362" height="116" rx="10" fill="#1A2238"/>
+      <path d="M8 8v100" stroke="#8993a6" stroke-width="3"/>
+      <path d="M124 0v116M240 0v116" stroke="#343c4b" stroke-width="2"/>
+      <path d="M22 89L66 14l44 75z" fill="#8C6AA8" stroke="#111520"/>
+      <path d="M66 14v75" stroke="#fff" opacity=".3" stroke-width="1.5"/>
+      <path d="M51 89L66 54l15 35z" fill="#000" opacity=".35"/>
+      <circle cx="47" cy="41" r="26" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="85" cy="78" r="26" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <text class="animal" x="47" y="52">🐻</text><text class="animal" x="85" y="89">🐼</text>
+      <text class="key" x="182" y="49">A · Bear</text>
+      <text class="key" x="182" y="79">B · Panda</text>
+      <path d="M258 64h68m-13-13 13 13-13 13" fill="none" stroke="#a9d18e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="298" y="37" style="fill:#a9d18e;font-size:17px">Far tree</text>
+    </g>
+    <g id="input">
+      <rect width="362" height="44" rx="9" class="bottom"/>
+      <text class="small" x="181" y="29">B sees A at camp</text>
+    </g>
+  </defs>
+  <rect x="2" y="2" width="426" height="356" rx="15" class="panel"/>
+  <rect x="452" y="2" width="426" height="356" rx="15" class="panel"/>
+  <text x="215" y="37" class="tick">TICK 5</text>
+  <text x="665" y="37" class="tick">TICK 6</text>
+  <text x="215" y="73" class="label">A deposits the basket</text>
+  <text x="665" y="73" class="label">A leaves empty-handed</text>
+  <use href="#camp" x="34" y="92"/><use href="#camp" x="484" y="92"/>
+  <text class="animal" style="font-size:23px" x="103" y="121">🍒</text>
+  <use href="#input" x="34" y="220"/><use href="#input" x="484" y="220"/>
+  <text x="215" y="300" class="action">← B’s command: left</text>
+  <text x="665" y="300" class="action">B’s command: right →</text>
+  <text x="215" y="332" class="small">The boundary keeps B in place.</text>
+  <text x="665" y="332" class="small">Both agents head to the far tree.</text>
+  <rect x="2" y="374" width="876" height="58" rx="12" class="bottom"/>
+  <text x="440" y="411" class="label">B cannot see A’s load. Its input is identical at both ticks.</text>
+</svg>

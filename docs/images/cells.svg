@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="508" viewBox="0 0 872 508" role="img" aria-labelledby="title desc">
+  <title id="title">Four levels of difficulty</title>
+  <desc id="desc">C1 and C3 are a morning walk. C2 and C4 are the great expedition. Marked trails in C1 and C2 give way to thick fog in C3 and C4.</desc>
+  <!-- Risen Learning, English expert arena. https://risen-learning.com/en/arena/?mode=expert -->
+  <g font-family="Inter Variable, Inter, Arial, sans-serif" fill="#F0F2F5">
+    <style>
+      .card { fill: #151A24; stroke: #262D3B }
+      .label { fill: #F0F2F5 }
+      @media (prefers-color-scheme: light) {
+        .card { fill: #FFFFFF; stroke: #E3DCE9 }
+        .label { fill: #241A2E }
+      }
+    </style>
+    <g transform="translate(2 2)">
+      <rect class="card" width="426" height="244" rx="14" stroke-width="2"/>
+      <g transform="translate(13 12)">
+        <rect width="400" height="150" rx="8" fill="#0D1117"/>
+        <path d="M40 0 V150 M80 0 V150 M120 0 V150 M160 0 V150 M200 0 V150 M240 0 V150 M280 0 V150 M320 0 V150 M360 0 V150 M0 37.5 H400 M0 75 H400 M0 112.5 H400" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <path d="M36 64 L22 100 L50 100Z" fill="#8C6AA8" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>
+      <path d="M36 64 V100" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/>
+      <circle cx="62" cy="82" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="70" cy="96" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <path d="M55 100 H178" stroke="#8B95A8" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+      <path d="M108.3 109.8 L108.9 102.1 L111.1 102.1 L111.7 109.8Z" fill="#6B4423"/>
+      <path d="M98.1 101.4 C97.4 95.8 103 89.5 110 90.9 C117 89.5 122.6 95.8 121.9 101.4 C118.4 102.8 101.6 102.8 98.1 101.4Z" fill="#A9D18E" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <path d="M198.3 109.8 L198.9 102.1 L201.1 102.1 L201.7 109.8Z" fill="#6B4423"/>
+      <path d="M188.1 101.4 C187.4 95.8 193 89.5 200 90.9 C207 89.5 212.6 95.8 211.9 101.4 C208.4 102.8 191.6 102.8 188.1 101.4Z" fill="#FFD966" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <circle cx="195.1" cy="97.2" r="1.4" fill="#E84545"/>
+      <circle cx="204.2" cy="95.1" r="1.4" fill="#E84545"/>
+      <circle cx="200.7" cy="100.7" r="1.4" fill="#E84545"/>
+      </g>
+      <text class="label" x="16" y="205" font-family="JetBrains Mono, Consolas, monospace" font-size="30" font-weight="700">C1</text>
+      <text class="label" x="78" y="193" font-size="26">A morning walk &amp;<tspan x="78" y="222">Marked trails</tspan></text>
+    </g>
+    <g transform="translate(444 2)">
+      <rect class="card" width="426" height="244" rx="14" stroke-width="2"/>
+      <g transform="translate(13 12)">
+        <rect width="400" height="150" rx="8" fill="#0D1117"/>
+        <path d="M40 0 V150 M80 0 V150 M120 0 V150 M160 0 V150 M200 0 V150 M240 0 V150 M280 0 V150 M320 0 V150 M360 0 V150 M0 37.5 H400 M0 75 H400 M0 112.5 H400" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <path d="M36 64 L22 100 L50 100Z" fill="#8C6AA8" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>
+      <path d="M36 64 V100" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/>
+      <circle cx="62" cy="82" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="70" cy="96" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <path d="M55 100 H305" stroke="#8B95A8" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+      <path d="M108.3 109.8 L108.9 102.1 L111.1 102.1 L111.7 109.8Z" fill="#6B4423"/>
+      <path d="M98.1 101.4 C97.4 95.8 103 89.5 110 90.9 C117 89.5 122.6 95.8 121.9 101.4 C118.4 102.8 101.6 102.8 98.1 101.4Z" fill="#A9D18E" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <path d="M328.3 109.8 L328.9 102.1 L331.1 102.1 L331.7 109.8Z" fill="#6B4423"/>
+      <path d="M318.1 101.4 C317.4 95.8 323 89.5 330 90.9 C337 89.5 342.6 95.8 341.9 101.4 C338.4 102.8 321.6 102.8 318.1 101.4Z" fill="#FFD966" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <circle cx="325.1" cy="97.2" r="1.4" fill="#E84545"/>
+      <circle cx="334.2" cy="95.1" r="1.4" fill="#E84545"/>
+      <circle cx="330.7" cy="100.7" r="1.4" fill="#E84545"/>
+      <circle cx="140" cy="98" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="228" cy="98" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2" opacity="0.6"/>
+      <circle cx="288" cy="98" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2" opacity="0.35"/>
+      </g>
+      <text class="label" x="16" y="205" font-family="JetBrains Mono, Consolas, monospace" font-size="30" font-weight="700">C2</text>
+      <text class="label" x="78" y="193" font-size="26">The great expedition &amp;<tspan x="78" y="222">Marked trails</tspan></text>
+    </g>
+    <g transform="translate(2 262)">
+      <rect class="card" width="426" height="244" rx="14" stroke-width="2"/>
+      <g transform="translate(13 12)">
+        <rect width="400" height="150" rx="8" fill="#0D1117"/>
+        <path d="M40 0 V150 M80 0 V150 M120 0 V150 M160 0 V150 M200 0 V150 M240 0 V150 M280 0 V150 M320 0 V150 M360 0 V150 M0 37.5 H400 M0 75 H400 M0 112.5 H400" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <path d="M36 64 L22 100 L50 100Z" fill="#8C6AA8" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>
+      <path d="M36 64 V100" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/>
+      <circle cx="62" cy="82" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="70" cy="96" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <path d="M55 100 H178" stroke="#8B95A8" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+      <path d="M108.3 109.8 L108.9 102.1 L111.1 102.1 L111.7 109.8Z" fill="#6B4423"/>
+      <path d="M98.1 101.4 C97.4 95.8 103 89.5 110 90.9 C117 89.5 122.6 95.8 121.9 101.4 C118.4 102.8 101.6 102.8 98.1 101.4Z" fill="#A9D18E" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <path d="M198.3 109.8 L198.9 102.1 L201.1 102.1 L201.7 109.8Z" fill="#6B4423"/>
+      <path d="M188.1 101.4 C187.4 95.8 193 89.5 200 90.9 C207 89.5 212.6 95.8 211.9 101.4 C208.4 102.8 191.6 102.8 188.1 101.4Z" fill="#FFD966" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <circle cx="195.1" cy="97.2" r="1.4" fill="#E84545"/>
+      <circle cx="204.2" cy="95.1" r="1.4" fill="#E84545"/>
+      <circle cx="200.7" cy="100.7" r="1.4" fill="#E84545"/>
+      <ellipse cx="31" cy="73" rx="24" ry="15" fill="#8B95A8" opacity="0.88"/>
+      <ellipse cx="31" cy="94" rx="30" ry="16" fill="#8B95A8" opacity="0.96"/>
+      <ellipse cx="37" cy="110" rx="26" ry="9" fill="#8B95A8" opacity="0.7"/>
+      </g>
+      <text class="label" x="16" y="205" font-family="JetBrains Mono, Consolas, monospace" font-size="30" font-weight="700">C3</text>
+      <text class="label" x="78" y="193" font-size="26">A morning walk &amp;<tspan x="78" y="222">Thick fog</tspan></text>
+    </g>
+    <g transform="translate(444 262)">
+      <rect class="card" width="426" height="244" rx="14" stroke-width="2"/>
+      <g transform="translate(13 12)">
+        <rect width="400" height="150" rx="8" fill="#0D1117"/>
+        <path d="M40 0 V150 M80 0 V150 M120 0 V150 M160 0 V150 M200 0 V150 M240 0 V150 M280 0 V150 M320 0 V150 M360 0 V150 M0 37.5 H400 M0 75 H400 M0 112.5 H400" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <path d="M36 64 L22 100 L50 100Z" fill="#8C6AA8" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>
+      <path d="M36 64 V100" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/>
+      <circle cx="62" cy="82" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="70" cy="96" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <path d="M55 100 H305" stroke="#8B95A8" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+      <path d="M108.3 109.8 L108.9 102.1 L111.1 102.1 L111.7 109.8Z" fill="#6B4423"/>
+      <path d="M98.1 101.4 C97.4 95.8 103 89.5 110 90.9 C117 89.5 122.6 95.8 121.9 101.4 C118.4 102.8 101.6 102.8 98.1 101.4Z" fill="#A9D18E" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <path d="M328.3 109.8 L328.9 102.1 L331.1 102.1 L331.7 109.8Z" fill="#6B4423"/>
+      <path d="M318.1 101.4 C317.4 95.8 323 89.5 330 90.9 C337 89.5 342.6 95.8 341.9 101.4 C338.4 102.8 321.6 102.8 318.1 101.4Z" fill="#FFD966" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <circle cx="325.1" cy="97.2" r="1.4" fill="#E84545"/>
+      <circle cx="334.2" cy="95.1" r="1.4" fill="#E84545"/>
+      <circle cx="330.7" cy="100.7" r="1.4" fill="#E84545"/>
+      <ellipse cx="31" cy="73" rx="24" ry="15" fill="#8B95A8" opacity="0.88"/>
+      <ellipse cx="31" cy="94" rx="30" ry="16" fill="#8B95A8" opacity="0.96"/>
+      <ellipse cx="37" cy="110" rx="26" ry="9" fill="#8B95A8" opacity="0.7"/>
+      <circle cx="140" cy="98" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+      <circle cx="228" cy="98" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2" opacity="0.6"/>
+      <circle cx="288" cy="98" r="7" fill="#8FAADC" stroke="#111520" stroke-width="2" opacity="0.35"/>
+      </g>
+      <text class="label" x="16" y="205" font-family="JetBrains Mono, Consolas, monospace" font-size="30" font-weight="700">C4</text>
+      <text class="label" x="78" y="193" font-size="26">The great expedition &amp;<tspan x="78" y="222">Thick fog</tspan></text>
+    </g>
+  </g>
+</svg>
