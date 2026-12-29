@@ -15,9 +15,6 @@ A single carrier would deliver zero.
 
 ## Watch a relay
 
-> **PyPI release pending.** For now, use **Install from source** below, then run
-> `gatherelay play --cell C1` and `gatherelay viz`.
-
 <picture>
   <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/images/start-narrow-dark.svg">
   <source media="(max-width: 640px)" srcset="docs/images/start-narrow-light.svg">

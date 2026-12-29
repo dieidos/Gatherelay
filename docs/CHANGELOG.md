@@ -13,10 +13,14 @@ Three things have separate versions:
 
 ## [Unreleased]
 
-### 0.1.0 · First public release in preparation
+## 0.1.1 · Python package documentation
 
-The package targets `Gatherelay-v1` and `Gatherelay-Bench-v1`. The version is reserved in
-the package metadata. No release date is assigned here.
+The PyPI description now follows the repository README, including the relay animation,
+diagrams and charts. The simulator, benchmark protocol and archived results are unchanged.
+
+## 0.1.0 · First public release
+
+The package targets `Gatherelay-v1` and `Gatherelay-Bench-v1`.
 
 #### Interpretation of D1
 

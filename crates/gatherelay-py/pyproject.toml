@@ -10,7 +10,7 @@ license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [{ name = "dieidos", email = "contact@dieidos.io" }]
 keywords = ["reinforcement-learning", "multi-agent", "marl", "pettingzoo", "cooperation", "benchmark"]
-readme = "README.md"
+readme = "README.pypi.md"
 classifiers = [
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",

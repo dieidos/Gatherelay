@@ -1,7 +1,7 @@
 [package]
 name = "gatherelay-py"
 description = "PettingZoo Parallel bindings for the Gatherelay MARL environment. The contract is Python; every step of the world is Rust."
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT OR Apache-2.0"
