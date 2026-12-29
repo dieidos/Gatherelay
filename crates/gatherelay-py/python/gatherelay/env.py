@@ -153,7 +153,7 @@ def _open_replay(game):
     handle, path = tempfile.mkstemp(prefix=f"gatherelay_{game.cell}_", suffix=".json")
     with os.fdopen(handle, "w", encoding="utf-8") as f:
         json.dump(replay, f)
-    cmd_viz(types.SimpleNamespace(path=path, no_open=False))
+    cmd_viz(types.SimpleNamespace(path=[path], no_open=False, remember=False))
 
 
 def make(env_id, render_mode=None, max_cycles=None):

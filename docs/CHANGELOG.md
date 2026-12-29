@@ -13,7 +13,11 @@ Three things have separate versions:
 
 ## [Unreleased]
 
-## 0.1.1 · Python package documentation
+## 0.1.1 · Python replay history and model support
+
+- Browse local games across folders, models, cells and repeated seeds with `gatherelay viz`.
+  Interrupted games stay on disk and are excluded from the history.
+- Use the Responses API for Astra on OpenAI and surface provider errors in duo mode.
 
 The PyPI description now follows the repository README, including the relay animation,
 diagrams and charts. The simulator, benchmark protocol and archived results are unchanged.

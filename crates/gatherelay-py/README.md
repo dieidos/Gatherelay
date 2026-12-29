@@ -23,6 +23,25 @@ gatherelay viz
 Your browser opens a local replay. Watch the two agents hand off the basket
 and deliver **149 fruit from the far tree** across the full tutor demonstration.
 
+### Find earlier games
+
+`gatherelay viz` opens the newest replay first. Choose a model to switch games.
+Select a model, then choose one of its recorded games. The history includes wins and losses.
+Interrupted attempts stay on disk and are omitted from the player.
+
+```bash
+gatherelay viz --remember ./old-replays ./another-folder
+gatherelay viz
+gatherelay viz ./replays --no-open
+```
+
+The player reads the current `replays` folder and directories remembered by
+`play` or `viz --remember`. Only directory paths are saved in
+`~/.gatherelay/replay-dirs.txt`. Remove a line to forget a folder. Set
+`GATHERELAY_HOME` to use a separate history. Pass files or folders explicitly
+to limit the selection. The generated offline HTML includes every selected replay.
+Run `viz` again after a new game to refresh the page.
+
 ## Connect a Python policy with PettingZoo
 
 This example samples a legal action for each agent through the PettingZoo Parallel API.

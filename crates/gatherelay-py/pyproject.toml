@@ -31,7 +31,7 @@ dependencies = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
-llm = ["openai>=1.40", "anthropic>=0.40"]
+llm = ["openai>=1.75", "anthropic>=0.40"]
 test = ["pytest", "mcp>=1.10", "supersuit"]
 mcp = ["mcp>=1.10"]
 

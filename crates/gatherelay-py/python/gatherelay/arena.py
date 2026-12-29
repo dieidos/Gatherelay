@@ -58,10 +58,10 @@ def _ask_together(provider, calls):
     while any(t.is_alive() for t in threads):
         for t in threads:
             t.join(0.1)  # a short wait: Ctrl+C stays heard
-    provider.settle(len(calls))
     for e in errors:
         if e is not None:
             raise e
+    provider.settle(len(calls))
     return answers
 
 
@@ -103,13 +103,26 @@ class Provider:
             call = self.calls
         t0 = time.time()
         if self.kind == "openai":
-            r = self.client.chat.completions.create(
-                model=self.model, max_tokens=2048,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            )
-            text = r.choices[0].message.content or ""
-            u = getattr(r, "usage", None)
-            usage = {"input": getattr(u, "prompt_tokens", None), "output": getattr(u, "completion_tokens", None)}
+            # Reasoning models on OpenAI reject max_tokens. Other compatible
+            # servers may still require it, so preserve their existing contract.
+            official = str(self.client.base_url).rstrip("/") == "https://api.openai.com/v1"
+            if official and self.model.endswith("-astra"):
+                r = self.client.responses.create(
+                    model=self.model, instructions=system, input=user, store=False,
+                    max_output_tokens=2048, reasoning={"effort": self.effort or "low"},
+                )
+                text = r.output_text or ""
+                usage = {"input": getattr(r.usage, "input_tokens", None),
+                         "output": getattr(r.usage, "output_tokens", None)}
+            else:
+                limit = "max_completion_tokens" if official else "max_tokens"
+                r = self.client.chat.completions.create(
+                    model=self.model, **{limit: 2048},
+                    messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                )
+                text = r.choices[0].message.content or ""
+                u = getattr(r, "usage", None)
+                usage = {"input": getattr(u, "prompt_tokens", None), "output": getattr(u, "completion_tokens", None)}
         else:
             # the stable prefix (rules, settings, team plan) is cached — the same for both seats
             r = self.client.messages.create(

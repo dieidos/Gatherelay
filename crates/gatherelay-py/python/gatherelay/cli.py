@@ -18,12 +18,10 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
-import webbrowser
-from importlib import resources
+from pathlib import Path
 
-from . import arena
+from . import arena, history
 from .game import Game, cells, draw_nonce, teaching_reading, versions
 from .terminal import LiveMap, is_console
 
@@ -89,6 +87,7 @@ def _one_game(a, settings, role=None, stamp=None):
     game = Game(a.cell, a.seed)
     provider = arena.provider_from(a)
     log = (lambda m: None) if a.quiet else _err
+    failure = None
     live = None
     if a.model and not a.dry and a.track != "human" and not a.quiet and is_console(sys.stderr):
         live = LiveMap(a.cell, a.seed)
@@ -106,14 +105,36 @@ def _one_game(a, settings, role=None, stamp=None):
             end = arena.play_coordinated(game, provider, log, settings)
     except (Exception, KeyboardInterrupt) as e:  # the provider failed or you stopped: keep what was played
         end = f"interrupted: {type(e).__name__}"
-        _err(f"{end}: {str(e)[:300]}")
+        status = getattr(e, "status_code", None)
+        code = getattr(e, "code", None)
+        reason = f"HTTP {status}" if isinstance(status, int) else ""
+        if code in ("invalid_api_key", "model_not_found", "insufficient_quota", "rate_limit_exceeded",
+                    "unsupported_parameter", "unsupported_value", "context_length_exceeded"):
+            reason += f" ({code})"
+        elif not status:
+            reason = str(e)
+            for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+                secret = os.environ.get(name)
+                if secret:
+                    reason = reason.replace(secret, "[redacted]")
+        failure = f"{end}: {reason[:300]}"
     os.makedirs(a.out, exist_ok=True)
     stem = os.path.join(a.out, f"{a.track}_{a.cell}_{a.seed}_{stamp or int(time.time())}" + (f"_{role}" if role else ""))
     replay = game.replay()
     replay[0]["verdict"] = game.score()["verdict"]  # play's verdict, drawn by the player
     replay[0]["track"] = a.track
-    with open(stem + ".json", "w", encoding="utf-8") as f:
-        json.dump(replay, f)
+    # Short games can finish in the same second.
+    base = stem
+    suffix = 0
+    while True:
+        try:
+            stream = open(stem + ".json", "x", encoding="utf-8")
+            break
+        except FileExistsError:
+            suffix += 1
+            stem = f"{base}_{suffix}"
+    with stream:
+        json.dump(replay, stream)
     with open(stem + ".transcript.jsonl", "w", encoding="utf-8") as f:
         for row in provider.transcript:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -128,8 +149,11 @@ def _one_game(a, settings, role=None, stamp=None):
             "receipt": None, "warning": "local scorecard: unsigned — only the arena's server signs"}
     with open(stem + ".scorecard.json", "w", encoding="utf-8") as f:
         json.dump(card, f, indent=2)
+    history.remember(a.out)
     if live:
         live.close(skip=end.startswith("interrupted"))
+    if failure:
+        _err(failure)
     return end, game.score(), stem
 
 
@@ -163,7 +187,10 @@ def _play_agent(a):
     os.makedirs(a.out, exist_ok=True)
     cmd = [sys.executable, "-m", "gatherelay._cooperation", "--model", "external", "--cell", a.cell,
            "--seed", str(a.seed), "--agent", a.agent, "--json", "--film-exam", a.out]
-    return subprocess.run(cmd).returncode
+    result = subprocess.run(cmd)
+    if result.returncode == 0:
+        history.remember(a.out)
+    return result.returncode
 
 
 def _missing_key(a):
@@ -194,6 +221,10 @@ def _ask_key(name):
     if not key:
         _err("no key: nothing was played.")
         return False
+    if not key.isascii() or not key.isprintable() or " " in key or (name == "OPENAI_API_KEY" and len(key) < 20):
+        _err("Incomplete key or invalid paste. Nothing was sent. Try pasting with a right-click.")
+        return False
+    _err(f"Received {len(key)} characters. Checking access with the provider.")
     os.environ[name] = key
     return True
 
@@ -257,64 +288,31 @@ def _axes(cell):
     return {"Near": "small", "Far": "full"}[distance], {"Clear": "classic", "Forest": "generalization"}[conditions]
 
 
-def _label(path, header):
+def _label(path, header, info=None):
     """`player · distance · conditions`, what the player's three rows read. A film of the bench already has that form."""
     parts = os.path.basename(path)[:-5].split("_")
     cell = header.get("cell") or (parts[1] if len(parts) > 1 and re.fullmatch(r"C[1-5]R?", parts[1]) else None)
     if cell is None:
         return " · ".join(parts[:3])
     player = header.get("player") or parts[0]
-    card = path[:-5] + ".scorecard.json"
-    if os.path.isfile(card):
-        with open(card, encoding="utf-8") as h:
-            player = json.load(h)["answer"]["model"]
-    return " · ".join((player, *_axes(cell)))
-
-
-def _reachable(labels):
-    """The latest game first, then what the player can reach from it: it moves one row at a time."""
-    shown = labels[:1]
-    for label in shown:
-        for other in labels:
-            one_row = sum(x != y for x, y in zip(label.split(" · "), other.split(" · "))) == 1
-            if one_row and other not in shown:
-                shown.append(other)
-    return shown
+    if info is None:
+        info = history.card(Path(path).with_suffix(".scorecard.json"))
+    return " · ".join((info.get("model") or player, *_axes(cell)))
 
 
 def cmd_viz(a):
-    """`cargo viz` without Rust: bake the replays into the player and open it."""
-    files = []
-    if os.path.isdir(a.path):
-        files = sorted((os.path.join(a.path, f) for f in os.listdir(a.path) if f.endswith(".json") and not f.endswith(".scorecard.json")), key=lambda f: (os.path.getmtime(f), f))
-    elif os.path.isfile(a.path):
-        files = [a.path]
-    if not files:
-        _err(f"no replay in `{a.path}`: run `gatherelay play --cell C1` first.")
+    """Open the local history or limit the selection to explicit paths."""
+    if a.remember:
+        if not a.path or not all(Path(p).is_dir() for p in a.path):
+            _err("--remember requires one or more replay directories")
+            return 1
+        for folder in a.path:
+            history.remember(folder)
+    games = list(history.replays(a.path or [Path("replays"), *history.folders()], _label))
+    if not games:
+        _err("no replay found: finish a game first or specify a replay folder")
         return 1
-    bundle = {}
-    for f in files:
-        with open(f, encoding="utf-8") as h:
-            data = json.load(h)
-        if not isinstance(data, list):
-            continue
-        label = _label(f, data[0])
-        bundle.pop(label, None)  # the same player on the same cell: the latest game
-        bundle[label] = {"label": label, "data": data, "path": f}
-    if not bundle:
-        _err(f"no replay in `{a.path}`: run `gatherelay play --cell C1` first.")
-        return 1
-    shown = _reachable(list(bundle)[::-1])
-    for label in bundle:
-        if label not in shown:
-            _err(f"on another cell, open it alone: gatherelay viz {bundle[label]['path']}")
-    html = resources.files("gatherelay").joinpath("assets/replay_player.html").read_text(encoding="utf-8")
-    out = os.path.join(tempfile.gettempdir(), "gatherelay_viz.html")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(html.replace("__BUNDLE__", json.dumps([{"label": k, "data": bundle[k]["data"]} for k in shown])))
-    print(out)
-    if not a.no_open:
-        webbrowser.open("file://" + out)
+    history.render(games, a.no_open)
     return 0
 
 
@@ -378,7 +376,8 @@ def main(argv=None):
     pl.add_argument("--quiet", action="store_true", help=argparse.SUPPRESS)
     pl.set_defaults(fn=cmd_play)
     vz = sub.add_parser("viz", help="open the replay player on local replays")
-    vz.add_argument("path", nargs="?", default="replays")
+    vz.add_argument("path", nargs="*", help="replay files or folders (default: local history)")
+    vz.add_argument("--remember", action="store_true", help="include these folders in future viz sessions")
     vz.add_argument("--no-open", action="store_true")
     vz.set_defaults(fn=cmd_viz)
     tc = sub.add_parser("teach", help="the manager challenge at home: your process teaches the bench's learners")

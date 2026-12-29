@@ -260,3 +260,65 @@ def test_each_seat_is_asked_its_own_plan_alone():
 
 def test_the_demos_of_c1r_are_c1s():
     assert arena.demos_of("C1R") == arena.demos_of("C1") and "Demonstration" in arena.demos_of("C4")
+
+
+@pytest.mark.parametrize("endpoint,limit", [
+    ("https://api.openai.com/v1/", "max_completion_tokens"),
+    ("http://localhost:8000/v1", "max_tokens"),
+])
+def test_openai_token_limit(monkeypatch, endpoint, limit):
+    from unittest.mock import Mock
+
+    sdk = Mock()
+    client = sdk.OpenAI.return_value
+    client.base_url = endpoint
+    create = client.chat.completions.create
+    create.return_value.choices = [Mock()]
+    create.return_value.choices[0].message.content = "up"
+    monkeypatch.setattr(arena, "_sdk", lambda name: sdk)
+    provider = arena.Provider("openai", "test", base_url=endpoint)
+    assert provider.ask("rules", "view") == "up"
+    create.assert_called_once()
+    limits = {k: v for k, v in create.call_args.kwargs.items() if k.endswith("tokens")}
+    assert limits == {limit: 2048}
+
+
+def test_astra_responses_on_openai(monkeypatch):
+    from unittest.mock import Mock
+
+    sdk = Mock()
+    client = sdk.OpenAI.return_value
+    client.base_url = "https://api.openai.com/v1/"
+    create = client.responses.create
+    create.return_value.output_text = "left"
+    create.return_value.usage.input_tokens = 20
+    create.return_value.usage.output_tokens = 8
+    monkeypatch.setattr(arena, "_sdk", lambda name: sdk)
+    provider = arena.Provider("openai", "gpt-6.3-astra")
+    assert provider.ask("rules", "view") == "left"
+    create.assert_called_once_with(model="gpt-6.3-astra", instructions="rules", input="view",
+                                   store=False, max_output_tokens=2048, reasoning={"effort": "low"})
+    client.chat.completions.create.assert_not_called()
+    assert provider.transcript[0]["usage"] == {"input": 20, "output": 8}
+
+
+def test_duo_preserves_provider_failure():
+    from unittest.mock import Mock
+
+    provider = arena.Provider.__new__(arena.Provider)
+    provider.transcript = []
+    provider.ask = Mock(side_effect=RuntimeError("provider unavailable"))
+    with pytest.raises(RuntimeError, match="provider unavailable"):
+        arena._ask_together(provider, [("", "", "a", 0), ("", "", "b", 0)])
+
+
+def test_control_character_paste_is_rejected(monkeypatch, capsys):
+    import getpass
+    from gatherelay import cli
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(cli, "_has_terminal", lambda: True)
+    monkeypatch.setattr(getpass, "getpass", lambda prompt: chr(22))
+    assert not cli._ask_key("OPENAI_API_KEY")
+    assert "OPENAI_API_KEY" not in os.environ
+    assert "Nothing was sent" in capsys.readouterr().err

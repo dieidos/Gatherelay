@@ -31,7 +31,8 @@ gatherelay play --cell C1
 gatherelay viz
 ```
 
-The browser opens a local HTML replay. The tutor delivers **149 far fruit** across all harvests.
+The local player opens your latest replay. Select a model to browse its recorded games.
+The tutor delivers **149 far fruit** across all harvests.
 The [arena film](docs/ARENA.md#the-readme-film) above shows a trained SARSA team instead.
 
 <details>

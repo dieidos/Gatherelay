@@ -124,14 +124,60 @@ def test_viz_names_the_player_the_distance_and_the_conditions(tmp_path):
     assert cli._label("external_C3_11.exam0.json", {}) == "external · small · generalization"
 
 
-def test_viz_opens_on_the_latest_game_and_says_what_it_leaves_out():
-    from gatherelay import cli
+def test_viz_keeps_repeated_games_across_folders_and_cells(tmp_path, monkeypatch):
+    from gatherelay import cli, history
+    import os
 
-    a, b, c = "llm-dry · small · classic", "recorded-demonstration · small · classic", "recorded-demonstration · full · classic"
-    far = "external · long · composition"
-    assert cli._reachable([a, b, c]) == [a, b, c]
-    assert cli._reachable([far, a, b, c]) == [far]
-    assert cli._reachable([a, far, b]) == [a, b]
+    monkeypatch.setenv("GATHERELAY_HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli.time, "time", lambda: 1700000000)
+    for folder, cell in [("first", "C1"), ("first", "C1"), ("other", "C5")]:
+        assert cli.main(["play", "--cell", cell, "--out", folder]) == 0
+    assert history.folders() == {tmp_path / "first", tmp_path / "other"}
+    recent = next((tmp_path / "other").glob("duo*000.json"))
+    os.utime(recent, (2000000000, 2000000000))
+    games = list(history.replays([*history.folders(), recent], cli._label))
+    assert [g["cell"] for g in games] == ["C5", "C1", "C1"]
+    assert len({g["name"] for g in games}) == 3
+    assert games[1]["model"] == games[2]["model"]
+    monkeypatch.setattr(history.tempfile, "gettempdir", lambda: str(tmp_path))
+    assert cli.main(["viz", "--no-open"]) == 0
+    page = (tmp_path / "gatherelay_viz.html").read_text(encoding="utf-8")
+    assert all(f'<select id="{control}"' in page for control in ("hist-model", "hist-game"))
+    assert "hist-prev" not in page and "hist-next" not in page
+    assert "hist-search" not in page and "hist-popup" not in page
+    assert "hist-marks" not in page and "hist-cell" not in page
+    assert "__BUNDLE__" not in page and "gr-more" not in page and "gr-note" not in page
+    assert "160));\\n" not in page
+    assert all(g["name"] in page for g in games)
+    assert cli.main(["viz", str(recent), "--no-open"]) == 0
+    assert games[1]["name"] not in (tmp_path / "gatherelay_viz.html").read_text(encoding="utf-8")
+
+
+def test_viz_excludes_interrupted_games_and_keeps_completed_losses(tmp_path, monkeypatch):
+    from gatherelay import cli, history
+
+    monkeypatch.setenv("GATHERELAY_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(history.tempfile, "gettempdir", lambda: str(tmp_path))
+    folder = tmp_path / "archives"
+    folder.mkdir()
+    replay = gatherelay.Game("C5", 11).replay()
+    (folder / "test.json").write_text(json.dumps(replay))
+    (folder / "test.scorecard.json").write_text(json.dumps({"answer": {
+        "model": "</script><b>unsafe", "end": "interrupted: ValueError", "team_plan": "private text"}}))
+    replay[0]["verdict"] = False
+    (folder / "loss.json").write_text(json.dumps(replay))
+    (folder / "loss.scorecard.json").write_text(json.dumps({"answer": {
+        "model": "</script><b>unsafe", "end": "done", "team_plan": "private text"}}))
+    for name, text in [("broken", "{"), ("empty", "[]"), ("other", "[{}]"), ("junk", "[1,2]")]:
+        (folder / (name + ".json")).write_text(text)
+    assert cli.main(["viz", "--no-open", "--remember", str(folder)]) == 0
+    assert history.folders() == {folder}
+    games = list(history.replays([folder], cli._label))
+    assert len(games) == 1 and games[0]["name"] == "loss.json"
+    page = (tmp_path / "gatherelay_viz.html").read_text(encoding="utf-8")
+    assert "test.json" not in page and "loss.json" in page
+    assert "</script><b>unsafe" not in page and "private text" not in page
 
 
 def test_each_language_button_speaks_its_language():
