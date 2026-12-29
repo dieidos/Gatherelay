@@ -1,0 +1,135 @@
+<script>
+// Local SDK and arena toolbar. The host supplies the games.
+function mountHistory(window, games, french) {
+  const document=window.document;
+  const template=document.createElement('template');
+  template.innerHTML=`<!-- Extend the arena scope with a single local history toolbar. -->
+<style>
+html{overflow-y:auto;scrollbar-gutter:stable}
+#gr-switches .gr-opt{flex-direction:column;gap:3px;padding:7px;min-width:0}
+#gr-switches .gr-opt .gr-name{white-space:normal}
+#gr-switches .gr-opt .gr-sep{display:none}
+#gr-switches .gr-opt small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.28;text-align:center;opacity:.85}
+#gr-switches .gr-opt:disabled{opacity:1;color:#9daac0;background:#101521;border-color:#263043}
+#gr-switches .gr-opt:disabled small{opacity:1;color:#94a1b7}
+#gr-switches .gr-row{align-items:stretch}
+#gr-switches .gr-dim{display:flex;align-items:center;gap:7px}
+@media(max-width:430px){#gr-switches .gr-opt{padding:6px 3px}#gr-switches .gr-opt .gr-name{font-size:13px}}
+#history{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+#hist-model,#hist-game{font:inherit;font-size:13px;border:1px solid #ffffff24;background:#161b26;color:#f0f2f5;border-radius:6px;padding:6px;min-width:0;cursor:pointer}
+#hist-model{max-width:28%}
+#hist-game{flex:1;text-overflow:ellipsis}
+#history select:hover{border-color:#cfafe7}
+#hist-count{white-space:nowrap}
+#gr-scope{gap:6px}
+@media(max-width:560px){
+ #hist-count{display:none}
+ #hist-model{max-width:48%}
+}
+</style>
+<div id="history">
+  <span id="hist-count" class="gr-dim"></span>
+  <select id="hist-model"></select>
+  <select id="hist-game"></select>
+
+</div>
+`;
+  document.body.append(template.content);
+  const $=id=>document.getElementById(id);
+  const group=$('hist-model'), models=[...new Set(games.map(g=>g.model))].sort();
+  const names={baseline:'Q-learning',sarsa:'SARSA',mc:'Monte-Carlo',mappo:'MAPPO','risen-learning':'Risen Learning','gpt-6.3-astra':'GPT-6.3 Astra','claude-opus-5-6':'Claude Opus 5.6'};
+  const pretty=g=>Object.hasOwn(names,g.model) ? names[g.model] : g.model;
+  const tr=(en,fr)=>french?fr:en;
+  let index=0;
+  const game=$('hist-game');
+  const repeated=new Set(games.map(g=>g.label)).size!==games.length;
+  const axes=games.map(g=>g.label.split(' · '));
+  $('gr-scope').append($('history'));
+  $(tr('gr-lang-en','gr-lang-fr')).click();
+  function status(g) {
+    if(g.data[0].plan_refused)return tr('Plan refused','Plan refusé');
+    const last=g.data[g.data.length-1];
+    const v=g.data[0].verdict ?? (last.banked ? last.banked.near>0 && last.banked.far_relayed>0 : null);
+    if(g.data[0].budget_stopped)return (v?tr('Won ✓ · ','Gagné ✓ · '):'')+tr('Budget exhausted','Budget épuisé');
+    return v==null?'':v?tr('Won ✓','Gagné ✓'):tr('Lost ✗','Perdu ✗');
+  }
+  function details(g) {
+    const seed=g.seed==null?'':tr('Seed ','Graine ')+g.seed+' · ';
+    if(!g.time) return seed.replace(/ · $/,'');
+    return seed+new Date(g.time).toLocaleString(tr('en-GB','fr-FR'));
+  }
+  function modelGames() {
+    return games.map((_,i)=>i).filter(i=>games[i].model===games[index].model);
+  }
+  function show(n){
+    if(n<0||n>=games.length) return;
+    const folded=$('gr-panel').classList.contains('folded');
+    if(n!==index){
+      index=n;
+      // Order repeated games first so native comboIndex finds the chosen episode.
+      if(repeated) window.GatherelayPlayer.load([games[n],...games.filter((g,i)=>i!==n)]);
+      window.GatherelayPlayer.select(axes[n]);
+      if(folded && !$('gr-panel').classList.contains('folded')) $('gr-gear').click();
+    }
+    refresh();
+  }
+  function refresh(){
+    // Reuse the native distance and condition rows after each player rebuild.
+    const switches=$('gr-switches');
+    switches.querySelector('.gr-model')?.closest('.gr-row')?.remove();
+    const choices=[['small','full','long'],['classic','generalization','composition']];
+    Array.from(switches.children).forEach((row,i)=>{
+      row.querySelectorAll('.gr-opt').forEach((button,j)=>{
+        button.dataset.axis=String(i+1);
+        button.dataset.value=choices[i]?.[j]||'';
+      });
+    });
+    const g=games[index];
+    group.value=g.model;
+    if(game.dataset.model!==g.model){
+      game.replaceChildren();
+      for(const i of modelGames()){
+        const replay=games[i];
+        const label=[replay.cell,status(replay),details(replay)].filter(Boolean).join(' · ');
+        game.add(new window.Option(label,String(i)));
+      }
+      game.dataset.model=g.model;
+    }
+    game.value=String(index);
+    game.title=game.selectedOptions[0].text;
+    $('hist-count').textContent=tr('History','Historique')+' · '+games.length;
+    // Prefer a change of only one axis. Sparse histories (e.g. C1 + C5)
+    // can require changing both dimensions to reach another recorded cell.
+    document.querySelectorAll('#gr-switches button[data-axis]').forEach(button=>{
+      const axis=Number(button.dataset.axis), other=axis===1?2:1;
+      const matches=i=>games[i].model===g.model && axes[i][axis]===button.dataset.value;
+      let target=games.findIndex((_,i)=>matches(i)&&axes[i][other]===axes[index][other]);
+      if(target<0) target=games.findIndex((_,i)=>matches(i));
+      button.disabled=target<0;
+      if(target>=0) button.title=games[target].cell;
+      button.onclick=()=>{if(!matches(index)&&target>=0)show(target)};
+    });
+    window.dispatchEvent(new window.Event('resize'));
+  }
+  for(const model of models) group.add(new window.Option(pretty({model}),model));
+  group.setAttribute('aria-label',tr('Recorded models','Modèles enregistrés'));
+  group.onchange=()=>{
+    const same=games.findIndex(g=>g.model===group.value && g.cell===games[index].cell);
+    show(same<0?games.findIndex(g=>g.model===group.value):same);
+  };
+  game.setAttribute('aria-label',tr('Recorded games','Parties enregistrées'));
+  game.onchange=()=>show(Number(game.value));
+  window.GatherelayPlayer.load(games);
+  window.GatherelayPlayer.select(axes[0]);
+  refresh();
+  return values=>{
+    const n=games.findIndex(g=>g.label===values.join(' · '));
+    if(n<0) return false;
+    show(n);
+    if($('gr-panel').classList.contains('folded')) $('gr-gear').click();
+    return true;
+  };
+}
+mountHistory(window,window.grHistory,location.hash.includes('lang=fr') ||
+  (!location.hash.includes('lang=en') && navigator.language.startsWith('fr')));
+</script>

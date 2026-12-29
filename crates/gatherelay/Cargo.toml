@@ -1,0 +1,19 @@
+[package]
+name = "gatherelay"
+description = "The Gatherelay multi-agent relay environment: a grid world where agents relay far fruit to camp. Environment, agent traits, and the public `Learner` socket — nothing else."
+version.workspace = true
+rust-version = "1.87"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+documentation = "https://docs.rs/gatherelay"
+keywords = ["reinforcement-learning", "multi-agent", "marl", "environment", "gridworld"]
+categories = ["science", "simulation", "game-development"]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

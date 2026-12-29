@@ -1,0 +1,17 @@
+# ANNONCE_MATRICE — the MATRIX a PR claims to have measured, and that the CI RECOMPUTES.
+# Same shape as `target.tsv`: one row per model of `ALL_MODELS`, in that order, one
+# column per cell. `1` won · `0` lost · `?` a DECLARED HOLE, never judged.
+model	C1	C2	C3	C4	C5
+baseline	?	?	?	?	?
+sarsa	?	?	?	?	?
+# UNVERIFIED: historical report 50c20af. No per-trial JSON. Original C4 target was 0.
+sarsa-lambda	1	1	1	1	1
+mc	?	?	?	?	?
+mappo	?	?	?	?	?
+ac	?	?	?	?	?
+risen-learning	?	?	?	?	?
+bc	?	?	?	?	?
+# Added along with `Model::External` (`bench/models.rs`). It is entirely `?` and
+# will REMAIN so as long as this repository contains no learner from outside:
+# without an `ExternalFactory`, the seat does not run.
+external	?	?	?	?	?

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="424" viewBox="0 0 840 424" role="img" aria-labelledby="title description">
+  <title id="title">C3 · What A can see</title>
+  <desc id="description">A stands at column five, row one. Its three-cell radius includes B and the dropped basket. The far and near trees are landmarks. Camp is outside the window. The illustration shows the full map for the reader.</desc>
+  <rect width="840" height="424" rx="16" fill="#0D1117"/>
+  <g font-family="Inter, Arial, sans-serif" font-weight="600" font-size="24" fill="#F0F2F5">
+    <text x="35" y="43">C3 · What A can see</text>
+    <text x="805" y="43" text-anchor="end" fill="#CFAFE7" font-size="21">Vision radius 3</text>
+    <rect x="35" y="68" width="770" height="276" rx="8" fill="#111520"/>
+    <rect x="255" y="68" width="550" height="276" rx="8" fill="#202138"/>
+    <path d="M145 68V344 M255 68V344 M365 68V344 M475 68V344 M585 68V344 M695 68V344 M35 137H805 M35 206H805 M35 275H805" stroke="#394155"/>
+    <rect x="255" y="68" width="550" height="276" rx="8" stroke="#CFAFE7" stroke-width="2.5" stroke-dasharray="8 6" fill="none"/>
+    <path d="M64 192L90 147L116 192Z" fill="#8C69A8"/>
+    <path d="M80 192L90 173L100 192Z" fill="#111520"/>
+    <path d="M310 169V192M750 169V192" stroke="#976443" stroke-width="8"/>
+    <path d="M283 173a27 21 0 0 1 54 0Z" fill="#A9D18E"/>
+    <path d="M723 173a27 21 0 0 1 54 0Z" fill="#FFD965"/>
+    <circle cx="530" cy="171" r="26" fill="#FFD966" stroke="#F0F2F5" stroke-width="2"/>
+    <circle cx="640" cy="171" r="26" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+    <circle cx="530" cy="102" r="26" fill="#8FAADC" stroke="#111520" stroke-width="2"/>
+    <g text-anchor="middle" font-family="Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif" font-weight="400" font-size="33">
+      <text x="640" y="182">🐻</text><text x="530" y="113">🐼</text>
+      <text x="530" y="180" font-size="26" fill="#0D1117">🍒</text>
+    </g>
+    <text x="677" y="178" font-size="18">A</text><text x="567" y="109" font-size="18">B</text>
+    <g text-anchor="middle" font-size="20">
+      <text x="90" y="247" fill="#CFAFE7">Camp</text>
+      <text x="310" y="247" fill="#A9D18E">Near tree</text>
+      <text x="530" y="247" fill="#FFD965">Basket</text>
+      <text x="750" y="247" fill="#FFD965">Far tree</text>
+      <text x="145" y="317" fill="#ABB5C8">Outside view</text>
+      <text x="530" y="317" fill="#CFAFE7">A’s local window</text>
+    </g>
+    <text x="420" y="393" text-anchor="middle" font-size="22">Both trees remain visible, even outside the window.</text>
+  </g>
+</svg>

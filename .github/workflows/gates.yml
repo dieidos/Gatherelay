@@ -1,0 +1,89 @@
+name: gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    name: the announced figures are recomputed
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A fork's run waits for a reviewer. The environment needs a required reviewer in the repository settings.
+    environment: ${{ github.event.pull_request.head.repo.fork && 'fork-submissions' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: build with the network, before cutting it
+        run: cargo build -p gatherelay-harness --tests --release
+      - name: publish the nonce entropy
+        run: echo "JUDGE_ENTROPY=${{ github.run_id }}${{ github.run_attempt }}" | tee -a "$GITHUB_ENV"
+      - name: recompute the announced arms, without a network
+        run: >
+          sudo --preserve-env=PATH,HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,JUDGE_ENTROPY unshare --net --
+          setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --
+          cargo test -p gatherelay-harness --test judge --release --offline --
+          --ignored --exact the_announced_figures_are_recomputed --nocapture
+      - name: recompute the announced managers and external seats, without a network
+        run: >
+          sudo --preserve-env=PATH,HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,JUDGE_ENTROPY unshare --net --
+          setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --
+          cargo test -p gatherelay-harness --test judge_manager --release --offline --
+          --ignored the_announced_ --nocapture
+      - name: the cut is real
+        run: |
+          if sudo unshare --net curl -sS --max-time 5 https://example.com >/dev/null 2>&1; then
+            echo "::error::the network was not cut"
+            exit 1
+          fi
+
+  judge-matrix:
+    name: the announced matrix is recomputed (on demand)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: >
+          cargo test -p gatherelay-harness --test judge --release --
+          --ignored --exact the_announced_matrix_is_recomputed --nocapture
+
+  gate-c1:
+    name: C1 and seed 11 stay bit-identical
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: >
+          cargo test -p gatherelay-harness --test gate --release --
+          --ignored --exact gate_c1_seed11_stability --nocapture
+
+  gate-determinism:
+    name: every cell replays identically
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: >
+          cargo test -p gatherelay-harness --test gate --release --
+          --ignored --exact gate_all_cells_are_deterministic --nocapture
+
+  regime-mappo:
+    name: MAPPO's regime on C1 (on demand)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: >
+          cargo test -p gatherelay-harness --test gate --release --
+          --ignored --exact gate_c1_mappo_regime --nocapture

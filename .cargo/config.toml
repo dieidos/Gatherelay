@@ -1,0 +1,7 @@
+[build]
+target-dir = ".builds/default"
+
+[alias]
+cooperation = "run --release -p gatherelay-harness --bin cooperation --"
+cooperation-gpu = "run --release --features gpu -p gatherelay-harness --bin cooperation --"
+viz = "run --release -p gatherelay-harness --bin gatherelay_web -- --dir target/replays/cooperation"

@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: >-
+  If you use this environment, its Learner socket, the bench or a figure measured in it, please cite it as below. If you
+  cite a figure, also state the Gatherelay-vN version of the world that produced it.
+title: "Gatherelay: a cooperative multi-agent benchmark for relaying fruit to camp"
+abstract: >-
+  A grid world in which cooperation is not rewarded but required: the far fruit cannot reach camp without a relay, and
+  the agents have no channel to agree on one. Ships the environment, the agent traits, a public Learner socket, a
+  conformance checker that runs on your own machine, and PettingZoo Parallel bindings.
+type: software
+authors:
+  - name: "dieidos"
+    email: "contact@dieidos.io"
+repository-code: "https://github.com/dieidos/Gatherelay"
+license:
+  - MIT
+  - Apache-2.0
+version: "0.1.2"
+keywords:
+  - reinforcement-learning
+  - multi-agent
+  - marl
+  - environment
+  - gridworld
+  - cooperation
+  - pettingzoo
+  - benchmark
+  - relay
+  - reproducibility
+references:
+  - type: article
+    title: "Towards a Standardised Performance Evaluation Protocol for Cooperative MARL"
+    year: 2022
+    authors:
+      - family-names: Gorsane
+        given-names: Rihab
+  - type: article
+    title: "Deep Reinforcement Learning at the Edge of the Statistical Precipice"
+    year: 2021
+    authors:
+      - family-names: Agarwal
+        given-names: Rishabh

@@ -1,0 +1,18 @@
+{
+  "commit": "6a3ddd5",
+  "dirty_tree": false,
+  "binary": "(local path removed)",
+  "binary_sha": "5374989c8fa2576e",
+  "concurrency": 1,
+  "started": "2026-11-03T21:43:55.9008928+01:00",
+  "models": [
+    "external"
+  ],
+  "cells": [
+    "C4"
+  ],
+  "seeds": [
+    11
+  ],
+  "warning": "SEQUENTIAL campaign: no arm competed with another HERE. Rule 14 also asks the campaign to run alone on the machine, which the runner cannot observe — treat a duration as publishable only if that was true."
+}

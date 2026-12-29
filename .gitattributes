@@ -1,0 +1,4 @@
+# These files are compared byte for byte, so they check out identically everywhere.
+crates/gatherelay/envs/gatherelay/playthroughs/*.txt text eol=lf
+bench/targets/*.tsv text eol=lf
+bench/claims*.tsv text eol=lf

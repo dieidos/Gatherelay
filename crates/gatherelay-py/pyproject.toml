@@ -1,0 +1,51 @@
+[build-system]
+requires = ["maturin>=1.9,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "gatherelay"
+requires-python = ">=3.10"
+description = "A PettingZoo environment with a Rust core. Two agents relay far fruit to camp on the benchmark maps."
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "dieidos", email = "contact@dieidos.io" }]
+keywords = ["reinforcement-learning", "multi-agent", "marl", "pettingzoo", "cooperation", "benchmark"]
+readme = "README.pypi.md"
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Development Status :: 4 - Beta",
+]
+dependencies = [
+    "numpy>=1.21",
+    "gymnasium>=0.29",
+    "pettingzoo>=1.24",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+llm = ["openai>=1.75", "anthropic>=0.40"]
+test = ["pytest", "mcp>=1.10,<3", "supersuit"]
+mcp = ["mcp>=1.10,<3"]
+
+[project.scripts]
+gatherelay = "gatherelay.cli:main"
+
+[project.urls]
+Repository = "https://github.com/dieidos/Gatherelay"
+Documentation = "https://github.com/dieidos/Gatherelay/tree/main/docs"
+Issues = "https://github.com/dieidos/Gatherelay/issues"
+Homepage = "https://github.com/dieidos/Gatherelay"
+
+[tool.maturin]
+exclude = ["python/gatherelay/assets/references/risen_learning_v2/**"]
+module-name = "gatherelay.gatherelay_py"
+python-source = "python"
+features = ["pyo3/extension-module"]

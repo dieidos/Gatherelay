@@ -1,0 +1,11 @@
+# Algorithmic managers claimed by a pull request, recomputed by the judge with the network cut.
+# One row per announced arm, TAB-separated:
+#   student   the colour taught — q · sarsa · mc · sarsa-lambda
+#   partner   `-` for a mono team, or a second colour: the duo of two colours (odd seats)
+#   cell      C1 … C5
+#   seed      the announced seed
+#   far       the managed arm's far, as the CI will recompute it
+#   reading   helped · unchanged · hurt — « helped » needs a losing witness
+#   command   your manager, launched from the repository root; it speaks the seat protocol
+#             (`crates/gatherelay-harness/bin/wire_agent.rs` is the reference)
+# student	partner	cell	seed	far	reading	command

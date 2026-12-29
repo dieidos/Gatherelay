@@ -1,0 +1,30 @@
+{
+  "commit": "9bf3143",
+  "dirty_tree": false,
+  "binary": "(local path removed)",
+  "binary_sha": "6696915a2bee8ff0",
+  "concurrency": 1,
+  "started": "2026-08-14T20:59:19.4987664+02:00",
+  "models": [
+    "q",
+    "sarsa",
+    "mc",
+    "bc",
+    "mappo"
+  ],
+  "cells": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5"
+  ],
+  "seeds": [
+    11,
+    42,
+    97,
+    123,
+    777
+  ],
+  "warning": "SEQUENTIAL campaign: no arm competed with another HERE. Rule 14 also asks the campaign to run alone on the machine, which the runner cannot observe — treat a duration as publishable only if that was true."
+}

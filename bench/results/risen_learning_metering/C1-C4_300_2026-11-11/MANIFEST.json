@@ -1,0 +1,31 @@
+{
+  "commit": "47b3acc",
+  "dirty_tree": true,
+  "binary": "(local path removed)",
+  "binary_sha": "a3ade5310b17c025",
+  "concurrency": 1,
+  "started": "2026-11-11T16:34:36.5781504+01:00",
+  "models": [
+    "external"
+  ],
+  "cells": [
+    "C1"
+  ],
+  "seeds": [
+    11,
+    42,
+    97,
+    123,
+    777
+  ],
+  "warning": "SEQUENTIAL campaign: no arm competed with another HERE. Rule 14 also asks the campaign to run alone on the machine, which the runner cannot observe — treat a duration as publishable only if that was true.",
+  "resumes": [
+    {
+      "at": "2026-11-11T16:43:19.7554280+01:00",
+      "dirty_tree": true,
+      "already": 5,
+      "concurrency": 1
+    }
+  ],
+  "note": "Gatherelay-Bench-v1 with every episode played to max_steps (300), the world empty or not (2026-11-11)"
+}

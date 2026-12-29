@@ -1,0 +1,26 @@
+{
+  "commit": "6a3ddd5",
+  "dirty_tree": false,
+  "binary": "(local path removed)",
+  "binary_sha": "c70377c9eeaaffe1",
+  "concurrency": 4,
+  "started": "2026-10-21T18:43:00.2785132+02:00",
+  "models": [
+    "external"
+  ],
+  "cells": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5"
+  ],
+  "seeds": [
+    11,
+    42,
+    97,
+    123,
+    777
+  ],
+  "warning": "PARALLEL campaign (4 at a time): the verdicts are valid, the DURATIONS are not publishable (rule 15)."
+}

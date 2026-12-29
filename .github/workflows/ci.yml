@@ -1,0 +1,186 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      validation_only:
+        description: "Run technical checks without benchmark or exam tests"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: format and clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --keep-going --workspace --all-targets --all-features -- -D warnings
+
+  test:
+    name: tests on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - if: ${{ ! inputs.validation_only }}
+        run: cargo test --workspace --release
+      - name: Compile every test and run only non-benchmark suites
+        if: inputs.validation_only
+        run: |
+          cargo test --workspace --release --locked --no-run
+          cargo test -p gatherelay --release --locked
+          cargo test -p gatherelay-harness --release --locked --test docs_are_true --test replay_player --test hatches_are_declared --test channels_are_declared --test roster_is_complete --test the_provenance_watches_what_moves --test arena_targets_are_declared_holes --test seeds_are_distinct --test hatches_refuse_the_unknown
+
+  msrv:
+    name: declared Rust floors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.87
+      - name: the world crate
+        run: cargo build -p gatherelay
+      - uses: dtolnay/rust-toolchain@1.92
+      - name: the workspace
+        run: cargo +1.92 build --workspace
+
+  no-engine:
+    name: the world depends on no learning engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo build -p gatherelay --target wasm32-unknown-unknown
+      - name: the world's tree stays minimal
+        run: |
+          direct=$(cargo tree -p gatherelay --edges normal --depth 1 --prefix none | tail -n +2 | awk '{print $1}' | sort | xargs)
+          if [ "$direct" != "serde serde_json" ]; then
+            cargo tree -p gatherelay --edges normal
+            exit 1
+          fi
+
+  device:
+    name: the device gradient agrees with the CPU
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+      - run: cargo test -p gatherelay-harness --features gpu --test device_gradient -- --nocapture
+
+  docs:
+    name: documentation builds
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo doc --workspace --no-deps --all-features
+
+  supply-chain:
+    name: advisories and licences
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@cargo-deny
+      - run: cargo deny check advisories
+      - run: cargo deny check licenses
+
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: ubuntu-latest, python: '3.13'}
+          - {os: windows-latest, python: '3.13'}
+          - {os: macos-latest, python: '3.13'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: cargo fmt --manifest-path crates/gatherelay-py/Cargo.toml --check
+      - run: cargo clippy --manifest-path crates/gatherelay-py/Cargo.toml --all-targets -- -D warnings
+      - run: pip install maturin
+      - run: maturin build --release --manifest-path crates/gatherelay-py/Cargo.toml --out dist
+      - run: wheel=(dist/*.whl) && python -m pip install "${wheel[0]}[test,mcp]"
+      - run: gatherelay check
+      - run: python examples/first_agent.py
+      - if: ${{ ! inputs.validation_only }}
+        run: pytest crates/gatherelay-py/tests -q
+      - name: Check the recorded demo and selected Python interfaces
+        if: inputs.validation_only
+        run: |
+          gatherelay play --cell C1
+          gatherelay viz --no-open
+          tests=crates/gatherelay-py/tests
+          python -m pytest -q "$tests/test_arena.py" "$tests/test_community.py" "$tests/test_duo_parity.py" "$tests/test_contract.py"
+
+      - name: Check both supported MCP generations
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: |
+          for spec in 'mcp>=1.10,<2' 'mcp>=2,<3'; do
+            python -m pip install "$spec"
+            python -m pytest -q crates/gatherelay-py/tests/test_arena.py -k mcp
+          done
+
+  page:
+    name: the results page builds from committed readings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python bench/scripts/d1_figures.py --check
+      - run: python bench/scripts/build_site.py bench/results/D1_v1 site/index.html
+      - run: |
+          test -s site/index.html
+          grep -q "6696915a2bee8ff0" site/index.html
+
+  privacy:
+    name: no local path or internal reference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: search the tracked files
+        run: |
+          if git grep -nE 'C:[/\\]+Users|\.claude/|/home/[a-z]+/' -- . \
+               ':!.github/workflows/ci.yml' ':!.gitignore'; then
+            exit 1
+          fi
+          if git grep -nE '\bD[0-9]{3}\b|\bD-[A-Z]{1,2}\b' -- . \
+               ':!.github/workflows/ci.yml' ':!bench/results'; then
+            exit 1
+          fi
